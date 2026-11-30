@@ -253,10 +253,6 @@ resolução segue para o stream e para o MySQL.** Sem isso, uma escrita errada
 envenenava todos os pedidos desse slug durante 24 horas, e nenhum deles chegaria
 às fontes seguintes para se repor.
 
-**A exclusão apaga a cache antes de apagar a linha.** Se o MySQL falhar a seguir,
-o link fica sem cache e a leitura seguinte repovoa-o. Ao contrário, apagar a linha
-primeiro deixaria um link apagado a ser servido a partir do cache até ao TTL.
-
 **`delete()` recebe o id e não verifica a posse.** A verificação é do
 `LinkPolicy`, no exterior, e é por isso que o serviço recebe o id: um slug é
 enumerável a partir de quatro caracteres em base 62, pelo que um serviço que
@@ -316,6 +312,39 @@ emergência aceitam o mesmo slug, a mesma URL, o mesmo `usuario` e o mesmo `exp`
 duas cópias da validação divergiriam e uma delas passaria a aceitar um registo que
 a outra recusa.
 
+## A remoção garantida
+
+**A linha é apagada com soft delete.** `Link` usa `SoftDeletes` e `links` ganhou
+`deleted_at`. O índice único de `slug` mantém-se sobre a linha apagada: é ele que
+impede o consumidor de ressuscitar o link quando já tem um lote em voo e faz
+`insertOrIgnore` depois do `DELETE`. Sem o soft delete, a linha desaparecia e o
+`insertOrIgnore` voltava a criá-la.
+
+**A cache recebe um tombstone `{"deleted":true}` antes da linha ser apagada.** Um
+slug apagado não pode voltar a ser servido pela cache, pelo stream ou pelo MySQL.
+O tombstone é a primeira fonte consultada, pelo que `findBySlug()` lança
+`LinkNotFound` sem chegar às restantes. O TTL é o mesmo tecto de 24 horas da cache.
+
+**As escritas normais de cache usam `SET NX`.** Sem isto, uma leitura que começou
+antes do tombstone podia terminar depois dele e repor o destino antigo. O
+tombstone é escrito com `SET` normal, que sobrepõe a cache existente; as leituras
+posteriores encontram a chave ocupada e não a substituem.
+
+**As entradas pendentes do stream são removidas com `XACK` + `XDEL`.** O stream
+não tem índice por slug, por isso a remoção percorre as entradas. O `XACK` vem
+primeiro para não deixar um id fantasma no PEL do consumer group; o `XDEL` remove
+a entrada. Sem consumer group não há PEL, e o `NOGROUP` do `XACK` é ignorado.
+
+**A ordem é tombstone, stream e soft delete.** Se a remoção do stream ou o
+`UPDATE` do MySQL falharem, a cache é limpa com `forget()` e o erro propaga; o
+link continua na base de dados e a leitura seguinte repovoa-o. Se o tombstone
+ficasse, o link ficaria escondido até ao TTL apesar de o `DELETE` ter falhado.
+
+**A purga física fica para depois.** As linhas soft-deleted continuam a ocupar
+espaço e a bloquear a reutilização do slug, que é precisamente o que se quer
+enquanto houver um lote do consumidor que possa estar em voo. Uma tarefa de purga
+futura poderá apagá-las depois de garantir que já não há entradas pendentes.
+
 ## Nomenclatura
 
 **Um DTO chama-se `<ClasseDeModelo>DTO`, e um Command chama-se
@@ -364,10 +393,14 @@ inteira.
 ## Lacunas conhecidas
 
 **A tabela `clicks` não tem migração.** O dicionário de dados promete que a remoção
-de um link remove os seus clicks em cascata, e o fluxo 05 desenha
-`DELETE links (cascade em clicks)`. Não há nada para cascatear: a cascata é uma
-constraint de base de dados e a migração não existe. `delete()` não faz nada quanto
-a clicks, e não pode.
+de um link remove os seus clicks em cascata, e o fluxo 05 prevê essa remoção. Não
+há nada para cascatear: a cascata é uma constraint de base de dados e a migração
+não existe. `delete()` não faz nada quanto a clicks, e não pode.
+
+**A purga das linhas soft-deleted ainda não existe.** `delete()` marca
+`deleted_at` e mantém o slug no índice único. É o que bloqueia o consumidor, mas
+as linhas ficam indefinidamente na tabela. Falta uma tarefa que as apague quando
+já não houver entradas pendentes que as possam referenciar.
 
 **Não existe `LinkPolicy`.** `delete()` e a edição dependem de uma verificação de
 posse que está no fluxo 05 e em nenhum ficheiro. Enquanto não existir, nada impede

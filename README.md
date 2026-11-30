@@ -123,7 +123,17 @@ GET /r/{slug}
   -> redirect()->away(url, 302)
 ```
 
-O TTL do cache deve ser limitado pela data de expiração do link. Atualizações e remoções devem invalidar a chave `link:{slug}`.
+O TTL do cache deve ser limitado pela data de expiração do link. Atualizações invalidam a chave `link:{slug}`. A remoção escreve um tombstone `{"deleted":true}` na cache, remove as entradas pendentes do slug no stream e faz soft delete da linha; uma leitura posterior devolve 404 e o consumidor não consegue ressuscitar o link.
+
+### Fluxo de remoção
+
+```text
+DELETE /links/{id}
+  -> tombstone {"deleted":true} em link:{slug}
+  -> XACK + XDEL das entradas pendentes do slug
+  -> UPDATE links SET deleted_at
+  -> 204 No Content
+```
 
 ## Rotas
 
@@ -160,7 +170,7 @@ Slugs são sequenciais em base 62 sobre `[0-9A-Za-z]`, com 4 a 10 caracteres, e 
 - A `LinkPolicy` protege visualização, edição, remoção e consulta de estatísticas.
 - A URL deve usar os esquemas `http` ou `https` e passar por validação no request.
 - Slugs duplicados são rejeitados pelo índice único e devem ser gerados novamente.
-- A remoção de um link invalida seu cache e os registros associados são removidos em cascata.
+- A remoção de um link invalida seu cache, remove a entrada pendente do stream e faz soft delete da linha; os registros associados são removidos em cascata.
 - Links expirados retornam 410 Gone; slugs inexistentes retornam 404 Not Found.
 - O redirecionamento usa 302 para preservar a possibilidade de medir cliques.
 - O registro de IP, user agent e referer deve ser tratado como dado de analytics e ter política de retenção definida.
