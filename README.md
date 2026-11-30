@@ -150,6 +150,11 @@ O TTL do cache deve ser limitado pela data de expiração do link. Atualizaçõe
 | GET | `/links/{id}/stats` | Total e série diária | HTMX polling |
 | POST | `/logout` | Encerrar sessão | Redirect |
 
+> **Estado da autenticação:** o guard de sessão `web` e os aliases `auth` e
+> `guest` já estão configurados, com redireccionamento para `/login` e
+> `/dashboard`. As rotas e views de autenticação ainda não existem; a coluna
+> “Breeze” da tabela acima é o destino planeado, não a implementação atual.
+
 Slugs são sequenciais em base 62 sobre `[0-9A-Za-z]`, com 4 a 10 caracteres, e sensíveis à caixa: `Ab3` e `ab3` são slugs distintos.
 
 ## Regras de domínio
