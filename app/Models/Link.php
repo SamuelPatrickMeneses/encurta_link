@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property int $id
@@ -15,12 +16,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $original_url
  * @property int|null $user_id
  * @property CarbonImmutable|null $expires_at
+ * @property CarbonImmutable|null $deleted_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Fillable(['slug', 'original_url', 'user_id', 'expires_at'])]
 class Link extends Model
 {
+    use SoftDeletes;
+
     /**
      * @return BelongsTo<User, $this>
      */

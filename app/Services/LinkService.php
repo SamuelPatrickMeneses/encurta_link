@@ -14,6 +14,7 @@ use Closure;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Redis;
 use RuntimeException;
+use Throwable;
 
 final class LinkService
 {
@@ -27,8 +28,10 @@ final class LinkService
 
     private const CACHE_TTL = 86400;
 
-    public function __construct(private readonly LinkStreamReader $streamReader)
-    {
+    public function __construct(
+        private readonly LinkStreamReader $streamReader,
+        private readonly LinkStreamRemover $streamRemover,
+    ) {
     }
 
     /**
@@ -97,11 +100,15 @@ final class LinkService
     }
 
     /**
-     * Apaga um link e a sua entrada de cache.
+     * Apaga um link da cache, do stream de pendentes e do MySQL.
      *
      * Recebe o id, não o slug, e não verifica a posse: isso é do `LinkPolicy`, no
      * exterior. O id é o que torna a autorização possível à partida, porque o
      * slug é enumerável a partir de quatro caracteres.
+     *
+     * O tombstone na cache é escrito antes de tudo para que uma leitura
+     * concorrente não reponha o destino antigo. Se a operação falhar, a cache é
+     * restaurada e o erro propaga.
      *
      * @throws LinkNotFound
      */
@@ -113,9 +120,23 @@ final class LinkService
             throw LinkNotFound::forId($linkId);
         }
 
-        $this->forget($link->slug);
+        $slug = $link->slug;
 
-        Link::query()->whereKey($linkId)->delete();
+        $this->tombstone($slug);
+
+        try {
+            $this->streamRemover->deleteBySlug($slug);
+
+            $deleted = Link::query()->whereKey($linkId)->delete();
+
+            if ($deleted < 1) {
+                throw new RuntimeException('A linha do link já não existia ao apagar.');
+            }
+        } catch (Throwable $e) {
+            $this->forget($slug);
+
+            throw $e;
+        }
     }
 
     /**
@@ -129,6 +150,15 @@ final class LinkService
     public function forget(string $slug): void
     {
         $this->run(fn () => Redis::del($this->cacheKey($slug)));
+    }
+
+    private function tombstone(string $slug): void
+    {
+        $this->run(fn () => Redis::setex(
+            $this->cacheKey($slug),
+            self::CACHE_TTL,
+            json_encode(['deleted' => true], JSON_THROW_ON_ERROR),
+        ));
     }
 
     /**
@@ -200,6 +230,9 @@ final class LinkService
         return (is_string($prefixo) ? $prefixo : '') . self::CACHE_PREFIX;
     }
 
+    /**
+     * @throws LinkNotFound
+     */
     private function readCache(string $slug): Link|LinkDTO|null
     {
         $chave = $this->cacheKey($slug);
@@ -211,6 +244,10 @@ final class LinkService
         }
 
         $payload = json_decode($bruto, true);
+
+        if (is_array($payload) && ($payload['deleted'] ?? false) === true) {
+            throw LinkNotFound::forSlug($slug);
+        }
 
         $resolved = is_array($payload) ? $this->fromCachePayload($slug, $payload) : null;
 
@@ -276,11 +313,27 @@ final class LinkService
             'id' => $link->id,
         ];
 
-        $this->run(fn () => Redis::setex(
+        // NX para não sobrepor um tombstone escrito por uma exclusão
+        // concorrente. Se a chave já existir, outra leitura ganhou a corrida e
+        // não há nada a fazer.
+        Redis::clearLastError();
+
+        /** @var \Redis $client */
+        $client = Redis::client();
+
+        $result = $client->set(
             $this->cacheKey($link->slug),
-            $ttl,
             json_encode($payload, JSON_THROW_ON_ERROR),
-        ));
+            ['NX', 'EX' => $ttl],
+        );
+
+        if ($result === false) {
+            $message = Redis::getLastError();
+
+            if (is_string($message) && $message !== '') {
+                throw new RuntimeException($message);
+            }
+        }
     }
 
     private function expiresAtOf(Link|LinkDTO $resolved): ?CarbonInterface
