@@ -10,6 +10,8 @@
 Encurtador de links com autenticação, CRUD protegido, redirecionamento público, cache Redis, filas assíncronas e analytics de cliques. A interface utiliza Blade, HTMX e Tailwind CSS, sem depender de uma SPA.
 
 > **Status:** o projeto está em desenvolvimento. Este documento descreve o escopo, a arquitetura e o contrato de entrega; valide a implementação disponível antes de utilizar uma funcionalidade.
+>
+> **Protótipo visual:** [visualizar o projeto no Stitch](https://stitch.withgoogle.com/projects/7113541859369795490).
 
 ## Motivação
 
@@ -501,6 +503,10 @@ O build de produção executa `npm run build` durante a construção da imagem. 
 
 A documentação vive no submódulo [`docs/wiki/`](docs/wiki/) (GitHub Wiki), versionada no repositório `encurta_link.wiki.git`.
 
+O design da interface está documentado em [`docs/stitch.md`](docs/stitch.md) e pode ser visualizado no Stitch:
+
+- [Briefing de UI para o Stitch](docs/stitch.md) — produto, sistema visual e inventário das telas
+- [Protótipo visual no Stitch](https://stitch.withgoogle.com/projects/7113541859369795490)
 - [GitFlow](docs/wiki/gitflow.md) — branches, releases, tags e migração do modelo atual
 - [Home da Wiki](docs/wiki/Home.md)
 - [Modelo de Dados (DER)](docs/wiki/der.md)
