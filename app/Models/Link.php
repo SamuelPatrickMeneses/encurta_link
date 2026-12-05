@@ -34,6 +34,16 @@ class Link extends Model
         return $this->expires_at !== null && $this->expires_at->isPast();
     }
 
+    public function shortUrl(): string
+    {
+        return self::shortUrlFor($this->slug);
+    }
+
+    public static function shortUrlFor(string $slug): string
+    {
+        return url('/r/' . $slug);
+    }
+
     /**
      * @return array<string, string>
      */
