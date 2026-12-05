@@ -3,6 +3,8 @@
 > Documento de design da interface-alvo. Ele descreve o produto, o sistema visual e as telas que devem ser geradas no Stitch. A implementação atual ainda não tem todas as telas; este arquivo serve como referência de produto e de UI.
 >
 > **Projeto no Stitch:** [EncurtaLink — Encurta Link](https://stitch.withgoogle.com/projects/7113541859369795490).
+>
+> **Fluxos de uso e navegação:** as transições, estados e contratos de interação estão formalizados em [`docs/fluxos-de-uso-e-navegacao.md`](fluxos-de-uso-e-navegacao.md). Este arquivo descreve a UI alvo; o outro descreve como o usuário chega a cada tela e o que acontece depois.
 
 ## 1. Resumo do produto
 

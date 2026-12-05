@@ -2,7 +2,8 @@
 
 [![Laravel 13.x](https://img.shields.io/badge/Laravel-13.x-FF2D20)](https://laravel.com)
 [![PHP 8.5](https://img.shields.io/badge/PHP-8.5-777BB4)](https://www.php.net/)
-[![HTMX 2](https://img.shields.io/badge/HTMX-2.x-0F766E)](https://htmx.org/)
+[![HTMX 2.0.11](https://img.shields.io/badge/HTMX-2.0.11-0F766E)](https://htmx.org/)
+[![Tailwind CSS 4.3.5](https://img.shields.io/badge/Tailwind%20CSS-4.3.5-38BDF8)](https://tailwindcss.com)
 [![MySQL 8](https://img.shields.io/badge/MySQL-8.x-4479A1)](https://www.mysql.com/)
 [![Redis 7](https://img.shields.io/badge/Redis-7.x-DC382D)](https://redis.io/)
 [![Status](https://img.shields.io/badge/status-em%20desenvolvimento-orange)
@@ -59,8 +60,8 @@ Desenvolver uma aplicação web de encurtamento de URLs com autenticação, gere
 | Linguagem | PHP 8.5 | Runtime da aplicação |
 | Framework | Laravel 13 | Backend, rotas, Eloquent e filas |
 | Autenticação | Laravel Breeze | Login, cadastro, recuperação de senha e logout |
-| Frontend | Blade + HTMX 2 | Renderização server-side e interações parciais |
-| Estilo | Tailwind CSS 4 | Layout responsivo e dark mode |
+| Frontend | Blade + HTMX 2.0.11 | Renderização server-side e interações parciais |
+| Estilo | Tailwind CSS 4.3.5 | Layout responsivo e dark mode |
 | Build | Vite | Compilação de CSS e JavaScript |
 | Banco de dados | MySQL 8 | Dados persistentes com `utf8mb4` |
 | Cache | Redis 7 | Cache de slugs e demais estruturas voláteis |
@@ -94,6 +95,8 @@ flowchart LR
 - **Queue worker:** processa `RegisterClick` fora do ciclo da requisição.
 - **Scheduler:** executa tarefas agendadas e rotinas de manutenção.
 - **Vite:** compila Tailwind e o JavaScript mínimo necessário para HTMX.
+
+O Tailwind CSS e o HTMX entram pelo bundle do Vite. O estágio `frontend` do `Dockerfile` executa `npm ci` e `npm run build`; o estágio `web` copia `public/build` para a imagem do Nginx. O container do Nginx não instala Node nem npm.
 
 ### Onde cada dado vive
 
@@ -162,10 +165,15 @@ DELETE /links/{id}
 | GET | `/links/{id}/stats` | Total e série diária | HTMX polling |
 | POST | `/logout` | Encerrar sessão | Redirect |
 
-> **Estado da autenticação:** o guard de sessão `web` e os aliases `auth` e
-> `guest` já estão configurados, com redireccionamento para `/login` e
-> `/dashboard`. As rotas e views de autenticação ainda não existem; a coluna
-> “Breeze” da tabela acima é o destino planeado, não a implementação atual.
+> **Estado da autenticação:** o login já funciona com o guard de sessão `web`,
+> `SessionGuard`, validação de credenciais, regeneração de sessão e logout por
+> `POST`. `/dashboard` exige sessão autenticada. Cadastro, recuperação e
+> redefinição de senha continuam como prévias visuais inertes.
+>
+> **Prévia visual temporária:** `/`, `/register`, `/forgot-password`,
+> `/reset-password/{token}`, `/dashboard` e `/preview/{403,404,410,500}` mantêm
+> telas de validação visual. Apenas o formulário de login envia dados; os
+> restantes formulários continuam sem `POST`.
 
 Slugs são sequenciais em base 62 sobre `[0-9A-Za-z]`, com 4 a 10 caracteres, e sensíveis à caixa: `Ab3` e `ab3` são slugs distintos.
 
@@ -267,13 +275,14 @@ A tabela `clicks` é a fonte de verdade. Redis pode ser usado como cache de leit
 ### Pré-requisitos
 
 - Docker Engine com Docker Compose.
-- Node.js 20 ou superior.
 - Git.
+- Node.js 20 ou superior apenas se for executar o Vite fora do container.
 
 ### Arquivos do Docker Compose
 
 - `compose.yaml`: ambiente local baseado no Laravel Sail, com Nginx, MySQL, Redis, Mailpit e Selenium.
 - `docker-compose.yml`: topologia de produção consumida pelo Coolify, com aplicação PHP-FPM, Nginx, workers, scheduler, MySQL e Redis.
+- O `docker-compose.yml` também declara `test` e `db-test` no profile `test`, usados para executar a suíte de forma isolada.
 - O arquivo de produção não declara `ports` nem `expose`; todos os serviços se comunicam pela rede interna do Compose.
 - O proxy do Coolify configura a entrada pública e encaminha o tráfego para `web:80`.
 
@@ -281,10 +290,11 @@ A tabela `clicks` é a fonte de verdade. Redis pode ser usado como cache de leit
 
 - Os containers de produção pertencem à rede bridge privada `encurta-link-network`.
 - MySQL e Redis usam volumes nomeados, respectivamente `mysql_data` e `redis_data`.
+- `db-test` usa `tmpfs` e não compartilha o volume do MySQL de produção: o banco de testes é recriado a cada execução.
 - O volume `storage_data` preserva `storage/`, incluindo `storage/framework/sessions/`, entre reinícios dos containers.
 - `db` e `redis` possuem healthchecks e os serviços dependentes aguardam `service_healthy`.
 - `app`, `queue`, `scheduler`, `db` e `redis` permanecem internos e não publicam portas.
-- O serviço `web` executa o Nginx e é o alvo interno do proxy do Coolify.
+- O serviço `web` usa o estágio `web` do `Dockerfile` (Nginx + assets compilados) e é o alvo interno do proxy do Coolify.
 - O Compose local pode publicar portas no host para facilitar o desenvolvimento.
 
 ### Instalação
@@ -294,27 +304,86 @@ Substitua `<URL_DO_REPOSITORIO>` pela URL do repositório antes de executar:
 ```bash
 git clone <URL_DO_REPOSITORIO> encurta-link
 cd encurta-link
-composer install
 cp .env.example .env
-docker compose up -d
-docker compose exec laravel.test php artisan key:generate
-docker compose exec laravel.test php artisan migrate --seed
-docker compose exec laravel.test php artisan storage:link
+docker compose -f compose.yaml up -d --build
+docker compose -f compose.yaml exec laravel.test composer install
+docker compose -f compose.yaml exec laravel.test php artisan key:generate
+docker compose -f compose.yaml exec laravel.test php artisan migrate --seed
+docker compose -f compose.yaml exec laravel.test php artisan storage:link
 ```
 
 O `compose.yaml` é o arquivo local do Sail. Para executar comandos no container da aplicação:
 
 ```bash
-docker compose exec laravel.test php artisan about
+docker compose -f compose.yaml exec laravel.test php artisan about
+```
+
+### Usuários de teste
+
+O seeder `TestUsersSeeder` cria contas locais com senha conhecida. Ele é executado por `php artisan migrate --seed` em `local`/`testing`, mas também pode ser chamado isoladamente:
+
+```bash
+docker compose -f compose.yaml exec laravel.test \
+  php artisan db:seed --class=TestUsersSeeder
+```
+
+Na topologia de produção usada neste ambiente:
+
+```bash
+docker compose -f docker-compose.yml exec app \
+  php artisan db:seed --class=TestUsersSeeder --force
+```
+
+| E-mail | Senha | Nome |
+|---|---|---|
+| `admin@encurta.test` | `password` | Admin de Teste |
+| `samuel@encurta.test` | `password` | Samuel de Teste |
+| `demo@encurta.test` | `demo1234` | Usuário Demo |
+
+As contas são apenas para desenvolvimento e não devem ser criadas em produção.
+
+### Problemas comuns
+
+**O Compose escolheu o arquivo errado.** Como existem `compose.yaml` e `docker-compose.yml`, indique sempre o arquivo com `-f`. Use `compose.yaml` no ambiente local e `docker-compose.yml` na topologia de produção. Não existe um profile `prod`; o profile `test` existe apenas para a suíte de testes.
+
+**`groupadd: invalid group ID` durante o build do Sail.** O `.env` não tem `WWWUSER`/`WWWGROUP`. Adicione os IDs do utilizador do host:
+
+```bash
+echo "WWWUSER=$(id -u)" >> .env
+echo "WWWGROUP=$(id -g)" >> .env
+docker compose -f compose.yaml up -d --build
+```
+
+O `compose.yaml` usa `1000` como fallback, mas os IDs reais do host evitam problemas de permissão nos arquivos montados.
+
+**CSS retorna 404 em `/build/assets/...`.** O HTML é gerado pelo container `app`, mas os ficheiros estáticos são servidos pelo `web`. Se apenas `app` for reconstruído, o `web` continua com o manifest e os assets antigos. Reconstrua os dois:
+
+```bash
+docker compose -f docker-compose.yml build app web
+docker compose -f docker-compose.yml up -d app web
 ```
 
 Para desenvolvimento do frontend com Vite:
 
 ```bash
-docker compose exec laravel.test npm run dev
+docker compose -f compose.yaml exec laravel.test npm run dev
 ```
 
 Acesse a aplicação em `http://localhost` ou na URL configurada em `APP_URL`. O Vite fica disponível na porta `5173` durante o desenvolvimento.
+
+Para acompanhar os logs ou parar o ambiente local:
+
+```bash
+docker compose -f compose.yaml logs -f laravel.test
+docker compose -f compose.yaml down
+```
+
+Se alterar dependências do frontend, reinstale os pacotes e reconstrua o bundle:
+
+```bash
+docker compose -f compose.yaml exec laravel.test npm ci
+docker compose -f compose.yaml exec laravel.test npm run build
+```
 
 A Redis Function `gerar_slug` é carregada pelo contentor do Redis, no arranque,
 a partir de `docker/redis/encurtador.lua` montado em `/etc/redis/`. O script
@@ -333,8 +402,8 @@ resolve esse caso e o do volume novo, que não tem AOF de onde restaurar.
 Para confirmar o que está a correr:
 
 ```bash
-docker compose exec -T redis redis-cli FUNCTION LIST
-docker compose logs redis | grep encurta
+docker compose -f compose.yaml exec -T redis redis-cli FUNCTION LIST
+docker compose -f compose.yaml logs redis | grep encurta
 ```
 
 `App\Services\LinkService` não carrega a biblioteca. Se a função não estiver
@@ -395,10 +464,10 @@ O Pint **não** é usado. O preset `laravel` dele e o PSR-12 discordam sobre o e
 Directamente no contentor da aplicação:
 
 ```bash
-docker compose exec laravel.test vendor/bin/phpunit
-docker compose exec laravel.test vendor/bin/phpstan analyse
-docker compose exec laravel.test vendor/bin/phpcs
-docker compose exec laravel.test vendor/bin/phpcbf    # corrige o que o phpcs apanhar
+docker compose -f compose.yaml exec laravel.test vendor/bin/phpunit
+docker compose -f compose.yaml exec laravel.test vendor/bin/phpstan analyse
+docker compose -f compose.yaml exec laravel.test vendor/bin/phpcs
+docker compose -f compose.yaml exec laravel.test vendor/bin/phpcbf    # corrige o que o phpcs apanhar
 ```
 
 Através do Sail, que encaminha para o mesmo contentor:
@@ -411,6 +480,45 @@ sail composer lint:fix      # ou: sail bin phpcbf
 ```
 
 Depois de mexer no `composer.json`, a imagem de desenvolvimento tem de ser reconstruída para que os binários novos existam lá dentro.
+
+#### Execução isolada em container
+
+O `docker-compose.yml` declara os serviços `test` e `db-test` no profile `test`. O serviço `test` usa o estágio `test` do `Dockerfile` e depende do MySQL de teste (`db-test`, efémero em `tmpfs`) e do Redis; o Compose espera os healthchecks antes de executar.
+
+Para correr a suíte completa:
+
+```bash
+docker compose -f docker-compose.yml run --rm test vendor/bin/phpunit
+```
+
+O primeiro `run` constrói a imagem `encurta-link-test` se ela ainda não existir. Para forçar o build:
+
+```bash
+docker compose -f docker-compose.yml build test
+```
+
+Para executar apenas um ficheiro de testes, acrescente o caminho ao final:
+
+```bash
+docker compose -f docker-compose.yml run --rm test \
+  vendor/bin/phpunit tests/Feature/Preview/PreviewPagesTest.php
+```
+
+O estilo e a análise estática não precisam dos serviços:
+
+```bash
+docker compose -f docker-compose.yml run --rm --no-deps test vendor/bin/phpcs
+docker compose -f docker-compose.yml run --rm --no-deps test \
+  vendor/bin/phpstan analyse --no-progress
+```
+
+No fim, remova também os serviços do profile `test`:
+
+```bash
+docker compose -f docker-compose.yml --profile test down --remove-orphans
+```
+
+O `db-test` não usa volume persistente: cada execução começa com um MySQL limpo. O Redis compartilha o container de produção, mas os testes usam `REDIS_DB=1` e o prefixo definido em `phpunit.xml`.
 
 ### Integração contínua
 
@@ -451,11 +559,12 @@ O restante da suíte deve cobrir, no mínimo:
 3. Configurar as variáveis de `APP_*`, `DB_*` e `REDIS_*`.
 4. Definir `APP_ENV=production`, `APP_DEBUG=false` e `APP_URL` com HTTPS.
 5. Configurar o proxy do Coolify para encaminhar tráfego ao serviço `web` na porta interna 80; manter `app`, `queue`, `scheduler`, `db` e `redis` internos. O Compose de produção não declara `ports` nem `expose`.
-6. Executar `docker compose -f docker-compose.yml run --rm app php artisan migrate --force` em uma etapa de release.
-7. Confirmar que o serviço `redis` arranca com a biblioteca carregada, procurando `gerar_slug' registada e pronta` no log. Não há passo de release para a carregar: `docker/redis/start.sh` faz-o em cada arranque, e o contentor não fica saudável se a carga falhar.
-8. Configurar o domínio e o certificado TLS gerenciado pelo proxy.
-9. Agendar backup do volume `mysql_data`.
-10. Confirmar que as portas 3306 e 6379 não estão publicadas externamente.
+6. Manter o build de frontend no estágio `frontend` do `Dockerfile` (`npm ci` + `npm run build`). O serviço `web` usa o estágio `web`, que copia `public` e `public/build` para a imagem do Nginx; não é necessário instalar Node ou npm no container web.
+7. Executar `docker compose -f docker-compose.yml run --rm app php artisan migrate --force` em uma etapa de release.
+8. Confirmar que o serviço `redis` arranca com a biblioteca carregada, procurando `gerar_slug' registada e pronta` no log. Não há passo de release para a carregar: `docker/redis/start.sh` faz-o em cada arranque, e o contentor não fica saudável se a carga falhar.
+9. Configurar o domínio e o certificado TLS gerenciado pelo proxy.
+10. Agendar backup do volume `mysql_data`.
+11. Confirmar que as portas 3306 e 6379 não estão publicadas externamente.
 
 O build de produção executa `npm run build` durante a construção da imagem. O serviço `queue` executa `php artisan queue:work` e o serviço `scheduler` executa `php artisan schedule:work`, que dispara `links:consume --once` a cada `LINK_STREAM_CONSUME_INTERVAL_MINUTES` minutos (1–59).
 
@@ -489,6 +598,7 @@ O build de produção executa `npm run build` durante a construção da imagem. 
 │       └── start.sh         # arranca o Redis e carrega a Function
 ├── docs/
 │   ├── decisoes.md          # o que o código não diz: o porquê das decisões
+│   ├── stitch.md            # briefing visual e inventário das telas no Stitch
 │   └── wiki/                # submódulo: documentação (GitHub Wiki)
 ├── nginx/
 ├── resources/
@@ -506,6 +616,7 @@ O build de produção executa `npm run build` durante a construção da imagem. 
 ├── docker-compose.yml
 ├── composer.json
 ├── package.json
+├── package-lock.json
 └── phpunit.xml
 ```
 
@@ -528,6 +639,7 @@ O design da interface está documentado em [`docs/stitch.md`](docs/stitch.md) e 
   - [DTOs](docs/wiki/componentes-03-dtos.md)
   - [Exceções](docs/wiki/componentes-04-exceptions.md)
   - [Redis Function](docs/wiki/componentes-05-redis-function.md)
+- [Fluxos de uso e navegação](docs/fluxos-de-uso-e-navegacao.md) — mapa da prévia, fluxo alvo, contratos HTMX e lacunas de implementação
 - [Diagramas de Fluxo](docs/wiki/fluxos-00-visao-geral.md)
   - [Visão Geral](docs/wiki/fluxos-00-visao-geral.md)
   - [Autenticação](docs/wiki/fluxos-01-autenticacao.md)

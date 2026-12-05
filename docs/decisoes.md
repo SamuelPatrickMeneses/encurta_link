@@ -165,11 +165,32 @@ como um teste a descarrega de propósito, repô-la no `setUp` é o que impede es
 teste de envenenar os seguintes. O serviço Redis do CI também não a carrega:
 GitHub Actions não permite montar volumes em contentores de serviço.
 
+## URLs curtas
+
+**A URL pública é montada com `url('/r/'.$slug)`, nunca com um domínio fixo.**
+`Link::shortUrlFor()` e `Link::shortUrl()` são o único ponto onde o formato
+`/r/{slug}` é concatenado. O helper `url()` usa o domínio do pedido actual em
+HTTP e `APP_URL` fora de um pedido, pelo que o mesmo código serve para
+`localhost`, para o encaminhamento local e para o domínio público. Trocar o
+formato da rota obriga a mudar um método, não as views.
+
+**O domínio de produção não entra no código nem nos seeders.** O dashboard de
+prévia mostra a URL completa porque o contrato público é copiável; em
+desenvolvimento isso resulta em `http://localhost:8080/r/...`, e no domínio
+público em `https://<domínio>/r/...` sem alterações.
+
 ## Isolamento dos testes
 
 **`REDIS_DB=1` é a protecção real, não o prefixo.** O `flushdb` do `setUp` ignora o
 prefixo e apaga a base inteira. `REDIS_PREFIX=encurta-link-testing-` evita que a suite
 colida com nada de outro ambiente, mas só dentro dessa base.
+
+**Os testes isolados são serviços do Compose no profile `test`.** `test` usa o
+estágio `test` do `Dockerfile`, e `db-test` é um MySQL efémero em `tmpfs`, separado
+do volume de produção. O `depends_on` com `condition: service_healthy` garante que
+o PHPUnit só arranca depois de o MySQL e o Redis estarem prontos; é a mesma espera
+que o `--wait` dava, mas expressa na topologia e reutilizável por qualquer comando
+`docker compose run`.
 
 ## Testes que protegem contra regressões
 
@@ -371,6 +392,32 @@ sessão no guard predefinido, e as asserções verificam o utilizador autenticad
 os redireccionamentos. A produção continua com `SESSION_DRIVER=file`; a mudança
 para Redis é uma decisão de infraestrutura, não de autenticação.
 
+**O dashboard de prévia já usa o middleware `auth`.** A rota `/dashboard`
+redireciona visitantes para `/login` e só renderiza a view quando há um
+utilizador autenticado. As restantes telas de prévia continuam públicas para
+permitir rever o desenho sem sessão; quando a autenticação definitiva chegar,
+basta substituir a view e manter o mesmo contrato de proteção.
+
+**O login da prévia usa o `SessionGuard` através de um controller explícito.**
+`LoginController` valida e-mail e senha, chama `Auth::attempt()` com a opção
+“Lembrar de mim”, regenera a sessão e usa `redirect()->intended()` para voltar
+ao URL que tinha exigido autenticação. Não há lógica de autenticação própria:
+o controller apenas orquestra o guard nativo e deixa a validação de credenciais
+para o provider Eloquent. Falhas devolvem um erro genérico associado ao e-mail,
+para não revelar se a conta existe.
+
+**Logout é `POST` e invalida a sessão.** `LogoutController` chama
+`Auth::logout()`, invalida a sessão e regenera o token CSRF antes de voltar à
+home. A escolha por `POST` impede que um prefetch, uma imagem ou um link
+acidental terminem a sessão.
+
+**As contas de teste ficam num seeder próprio, limitado a `local`/`testing`.**
+`TestUsersSeeder` cria três contas com senha conhecida para validar o login no
+navegador; `DatabaseSeeder` só o chama nesses ambientes. O seeder usa
+`updateOrCreate`, pelo que pode ser executado repetidamente sem duplicar
+e-mails. As credenciais estão documentadas no README e aparecem no formulário
+de login apenas em `local`/`testing`.
+
 ## Nomenclatura
 
 **Um DTO chama-se `<ClasseDeModelo>DTO`, e um Command chama-se
@@ -415,6 +462,24 @@ Consequência para a interface: quem escreve `PROMO` no formulário não encontr
 decisão de interface que ninguém chegou a rever. `%`, `_` e `\` são
 escapados e procurados como literais, para que um termo com `%` não devolva a lista
 inteira.
+
+## Frontend
+
+**Tailwind e HTMX são instalados pelo npm e entram no bundle do Vite.** As
+versões ficam fixas no `package.json` (`tailwindcss` e `@tailwindcss/vite` 4.3.5,
+`htmx.org` 2.0.11) e o `package-lock.json` garante a árvore resolvida. O estágio
+`frontend` do `Dockerfile` executa `npm ci` e `npm run build`.
+
+**O Nginx não instala Node nem npm.** O estágio `web` copia `public` e
+`public/build` para a imagem do Nginx. O build acontece antes, no estágio
+`frontend`, e o container de produção fica mínimo e reproduzível. No Coolify, o
+build é feito pelo Dockerfile, sem passos de npm no host.
+
+**A home temporária é um índice de prévia, não a landing definitiva.** Enquanto
+o fluxo de autenticação e o dashboard não existem, `/` lista as telas de login,
+cadastro, recuperação de senha, dashboard e erros. Os formulários são inertes e
+as rotas de erro usam `abort()` para exercitar as views reais. As rotas serão
+substituídas quando as funcionalidades correspondentes forem implementadas.
 
 ## Lacunas conhecidas
 
