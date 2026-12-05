@@ -2,9 +2,9 @@ FROM node:22-alpine AS frontend
 
 WORKDIR /app
 
-COPY package.json ./
+COPY package.json package-lock.json ./
 
-RUN npm install --no-audit --no-fund
+RUN npm ci --no-audit --no-fund
 
 COPY . .
 
@@ -94,3 +94,9 @@ RUN mkdir -p \
     storage/logs \
     bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
+
+FROM nginx:1.27-alpine AS web
+
+COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY public /var/www/html/public
+COPY --from=frontend /app/public/build /var/www/html/public/build

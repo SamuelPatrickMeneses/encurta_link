@@ -90,17 +90,45 @@ services:
       - encurta-link-network
 
   web:
-    image: nginx:1.27-alpine
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+    image: encurta-link-web:${APP_IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       APP_HOST: app
       NGINX_ENVSUBST_FILTER: APP_HOST
-    volumes:
-      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
     depends_on:
       app:
         condition: service_healthy
     healthcheck: *web-healthcheck
+    networks:
+      - encurta-link-network
+
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    image: encurta-link-test:${APP_IMAGE_TAG:-latest}
+    profiles: ["test"]
+    environment:
+      APP_ENV: testing
+      DB_CONNECTION: mysql
+      DB_HOST: db-test
+      DB_PORT: 3306
+      DB_DATABASE: testing
+      DB_USERNAME: app
+      DB_PASSWORD: password
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    depends_on:
+      db-test:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     networks:
       - encurta-link-network
 
@@ -122,6 +150,27 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 30s
+
+  db-test:
+    image: mysql:8.4
+    profiles: ["test"]
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: testing
+      MYSQL_USER: app
+      MYSQL_PASSWORD: password
+      MYSQL_ROOT_HOST: "%"
+    # O banco de testes é efémero: cada execução parte de um MySQL limpo.
+    tmpfs:
+      - /var/lib/mysql
+    networks:
+      - encurta-link-network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
       start_period: 30s
 
   redis:
