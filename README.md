@@ -41,7 +41,7 @@ Desenvolver uma aplicação web de encurtamento de URLs com autenticação, gere
 ## Funcionalidades
 
 - Landing page com acesso ao produto e redirecionamento para autenticação.
-- Cadastro, login, logout e recuperação de senha por meio do Laravel Breeze.
+- Cadastro, login, logout, recuperação e redefinição de senha com o guard de sessão do Laravel.
 - CRUD de links restrito ao usuário autenticado.
 - Slug gerado automaticamente com 4 a 10 caracteres.
 - Redirecionamento público `GET /r/{slug}` com resposta HTTP 302.
@@ -59,7 +59,7 @@ Desenvolver uma aplicação web de encurtamento de URLs com autenticação, gere
 |---|---|---|
 | Linguagem | PHP 8.5 | Runtime da aplicação |
 | Framework | Laravel 13 | Backend, rotas, Eloquent e filas |
-| Autenticação | Laravel Breeze | Login, cadastro, recuperação de senha e logout |
+| Autenticação | Laravel Auth (guard `web`) | Login, cadastro, recuperação, redefinição e logout |
 | Frontend | Blade + HTMX 2.0.11 | Renderização server-side e interações parciais |
 | Estilo | Tailwind CSS 4.3.5 | Layout responsivo e dark mode |
 | Build | Vite | Compilação de CSS e JavaScript |
@@ -138,9 +138,10 @@ O TTL do cache deve ser limitado pela data de expiração do link. Atualizaçõe
 |---|---|---|---|
 | GET | `/` | Landing page | Blade |
 | GET | `/r/{slug}` | Redirecionamento público | HTTP 302 |
-| GET/POST | `/login` | Autenticação | Breeze |
-| GET/POST | `/register` | Cadastro | Breeze |
-| GET/POST | `/forgot-password` | Recuperação de senha | Breeze |
+| GET/POST | `/login` | Autenticação | Guard `web` |
+| GET/POST | `/register` | Cadastro | Guard `web` |
+| GET/POST | `/forgot-password` | Recuperação de senha | Guard `web` |
+| GET/POST | `/reset-password` | Redefinição de senha | Guard `web` |
 
 ### Rotas autenticadas
 
@@ -155,15 +156,14 @@ O TTL do cache deve ser limitado pela data de expiração do link. Atualizaçõe
 | GET | `/links/{id}/stats` | Total e série diária | HTMX polling |
 | POST | `/logout` | Encerrar sessão | Redirect |
 
-> **Estado da autenticação:** o login já funciona com o guard de sessão `web`,
-> `SessionGuard`, validação de credenciais, regeneração de sessão e logout por
-> `POST`. `/dashboard` exige sessão autenticada. Cadastro, recuperação e
-> redefinição de senha continuam como prévias visuais inertes.
+> **Estado da autenticação:** login, cadastro, recuperação e redefinição de
+> senha usam o guard de sessão `web`, com CSRF, validação, regeneração de sessão
+> e logout por `POST`. A recuperação responde de forma genérica para não revelar
+> se o e-mail existe. `/dashboard` exige sessão autenticada.
 >
-> **Prévia visual temporária:** `/`, `/register`, `/forgot-password`,
-> `/reset-password/{token}`, `/dashboard` e `/preview/{403,404,410,500}` mantêm
-> telas de validação visual. Apenas o formulário de login envia dados; os
-> restantes formulários continuam sem `POST`.
+> **Prévia visual temporária:** `/`, `/dashboard` e `/preview/{403,404,410,500}`
+> mantêm telas de validação visual. Os formulários de autenticação já enviam
+> dados; a home e o dashboard continuam estáticos.
 
 Slugs são sequenciais em base 62 sobre `[0-9A-Za-z]`, com 4 a 10 caracteres, e sensíveis à caixa: `Ab3` e `ab3` são slugs distintos.
 
@@ -194,7 +194,7 @@ A exclusividade real é garantida pelo índice único de `links.slug`. Se o cont
 
 ### `users`
 
-Tabela padrão do Laravel Breeze, com `id`, `name`, `email`, `password`, `email_verified_at`, `remember_token` e timestamps.
+Tabela padrão do Laravel, com `id`, `name`, `email`, `password`, `email_verified_at`, `remember_token` e timestamps.
 
 ### `password_reset_tokens`
 

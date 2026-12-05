@@ -15,8 +15,11 @@
             <p class="mt-2 text-sm leading-6 text-[#737373]">Escolha uma nova senha para concluir a recuperação da conta.</p>
         </div>
 
-        <form onsubmit="event.preventDefault()" class="space-y-5">
-            <input type="hidden" name="token" value="{{ $token }}">
+        @include('auth.partials.feedback')
+
+        <form method="POST" action="{{ route('password.store') }}" class="space-y-5">
+            @csrf
+            <input type="hidden" name="token" value="{{ old('token', $token) }}">
 
             <div>
                 <label for="email" class="block text-sm font-medium text-[#404040]">E-mail</label>
@@ -24,10 +27,14 @@
                     id="email"
                     name="email"
                     type="email"
-                    value="{{ $email }}"
+                    value="{{ old('email', $email) }}"
                     readonly
+                    @error('email') aria-invalid="true" aria-describedby="email-error" @enderror
                     class="mt-2 block w-full rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-4 py-3 text-sm text-[#525252] outline-none"
                 >
+                @error('email')
+                    <p id="email-error" class="mt-1.5 text-xs text-[#DC2626]">{{ $message }}</p>
+                @enderror
             </div>
 
             <div>
@@ -39,11 +46,15 @@
                         type="password"
                         autocomplete="new-password"
                         placeholder="Crie uma nova senha"
+                        @error('password') aria-invalid="true" aria-describedby="password-error" @enderror
                         class="block w-full rounded-xl border border-[#D4D4D4] bg-white px-4 py-3 pr-24 text-sm text-[#171717] outline-none transition placeholder:text-[#A3A3A3] focus:border-[#3B82F6] focus:ring-4 focus:ring-[#3B82F6]/10"
                     >
                     <button type="button" data-password-toggle="password" class="absolute inset-y-0 right-2 my-auto rounded-lg px-3 py-1.5 text-xs font-semibold text-[#737373] transition hover:bg-[#F5F5F5] hover:text-[#171717] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]">Mostrar</button>
                 </div>
                 <p class="mt-2 text-xs leading-5 text-[#737373]">Use pelo menos 8 caracteres, com letras e números.</p>
+                @error('password')
+                    <p id="password-error" class="mt-1.5 text-xs text-[#DC2626]">{{ $message }}</p>
+                @enderror
             </div>
 
             <div>
@@ -66,13 +77,9 @@
             </button>
         </form>
 
-        <div class="mt-5 flex flex-col gap-2 rounded-xl border border-dashed border-[#D4D4D4] bg-[#FAFAFA] px-4 py-3 text-xs leading-5 text-[#737373] sm:flex-row sm:items-center sm:justify-between">
-            <span>Token de demonstração: <code class="font-mono text-[#525252]">{{ \Illuminate\Support\Str::limit($token, 24) }}</code></span>
+        <p class="mt-5 text-center text-sm text-[#737373]">
+            O link expirou ou não funciona?
             <a href="{{ route('password.request') }}" class="font-semibold text-[#2563EB] transition hover:text-[#1D4ED8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]">Pedir novo link</a>
-        </div>
-
-        <p class="mt-7 rounded-xl border border-dashed border-[#D4D4D4] bg-[#FAFAFA] px-4 py-3 text-center text-xs leading-5 text-[#737373]">
-            Prévia visual temporária. O envio do formulário não está conectado.
         </p>
     </div>
 @endsection
