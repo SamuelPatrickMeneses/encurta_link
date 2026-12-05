@@ -345,6 +345,32 @@ espaço e a bloquear a reutilização do slug, que é precisamente o que se quer
 enquanto houver um lote do consumidor que possa estar em voo. Uma tarefa de purga
 futura poderá apagá-las depois de garantir que já não há entradas pendentes.
 
+## Autenticação
+
+**A fundação usa o guard de sessão nativo, não uma classe de guard própria.** O
+`config/auth.php` já declara o guard `web` com o driver `session` e o provider
+Eloquent `users`; o `SessionGuard` do framework implementa
+`Illuminate\Contracts\Auth\Guard`. Criar outro guard seria duplicar sessão,
+regeneração de ID, `remember me` e o contrato de `attempt()`, e a primeira
+divergência entre as duas implementações seria silenciosa.
+
+**O `auth` e o `guest` são os aliases nativos.** A configuração em
+`bootstrap/app.php` só lhes dá destinos explícitos: visitantes para `/login`,
+utilizadores autenticados para `/dashboard`. Os caminhos, em vez de
+`route('login')`, permitem configurar o middleware antes de existirem os ecrãs de
+autenticação e as rotas nomeadas; quando os ecrãs chegarem, os nomes podem ser
+adicionados sem alterar o contrato do middleware.
+
+**As rotas de prova vivem nos testes, não na produção.** Esta issue não cria
+`/login`, `/register` nem um dashboard provisório. Registar as rotas dentro de
+`AuthGuardMiddlewareTest` prova os aliases `auth` e `guest` sem deixar uma rota
+pública ou autenticada sem implementação na aplicação.
+
+**Os testes usam o driver de sessão `array` e o guard `web`.** `actingAs()` cria a
+sessão no guard predefinido, e as asserções verificam o utilizador autenticado e
+os redireccionamentos. A produção continua com `SESSION_DRIVER=file`; a mudança
+para Redis é uma decisão de infraestrutura, não de autenticação.
+
 ## Nomenclatura
 
 **Um DTO chama-se `<ClasseDeModelo>DTO`, e um Command chama-se
