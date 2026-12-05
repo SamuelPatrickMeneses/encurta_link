@@ -1,16 +1,19 @@
 <?php
 
+use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\ResetPasswordController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Pré-visualização temporária
+| Autenticação
 |--------------------------------------------------------------------------
 |
-| O login já usa o guard de sessão nativo. As restantes telas de autenticação
-| continuam a ser prévias visuais até os respectivos POST serem implementados.
+| Login, cadastro, recuperação e redefinição de senha usam o guard de sessão
+| nativo. O dashboard e as rotas de links continuam protegidos por `auth`.
 |
 */
 
@@ -21,7 +24,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 
     Route::view('/register', 'auth.register')->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
+
     Route::view('/forgot-password', 'auth.forgot-password')->name('password.request');
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])->name('password.email');
 
     Route::get('/reset-password/{token}', function (string $token) {
         return view('auth.reset-password', [
@@ -29,6 +35,7 @@ Route::middleware('guest')->group(function () {
             'email' => request('email', 'voce@exemplo.com'),
         ]);
     })->name('password.reset');
+    Route::post('/reset-password', [ResetPasswordController::class, 'store'])->name('password.store');
 });
 
 Route::view('/dashboard', 'preview.dashboard')

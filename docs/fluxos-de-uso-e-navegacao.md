@@ -36,7 +36,7 @@ A fonte de verdade das rotas é [`routes/web.php`](../routes/web.php). Os fluxos
 
 ## 2. Mapa atual da prévia
 
-O estado atual é uma prévia navegável. O login já usa o guard de sessão nativo; cadastro, recuperação e redefinição continuam inertes, o dashboard usa dados estáticos e as rotas de erro existem apenas para validar as views.
+O estado atual é uma prévia navegável. Login, cadastro, recuperação e redefinição de senha usam o guard de sessão nativo; o dashboard usa dados estáticos e as rotas de erro existem apenas para validar as views.
 
 ```mermaid
 flowchart TD
@@ -95,9 +95,12 @@ flowchart TD
 | `GET` | `/login` | `guest` | ✅ | Login funcional |
 | `POST` | `/login` | `guest` | ✅ | Autentica e redireciona |
 | `POST` | `/logout` | `auth` | ✅ | Encerra a sessão |
-| `GET` | `/register` | `guest` | ◐ | Formulário inerte |
-| `GET` | `/forgot-password` | `guest` | ◐ | Formulário inerte |
-| `GET` | `/reset-password/{token}` | `guest` | ◐ | Formulário inerte com token e e-mail |
+| `GET` | `/register` | `guest` | ✅ | Formulário de cadastro |
+| `POST` | `/register` | `guest` | ✅ | Cria usuário, autentica e redireciona |
+| `GET` | `/forgot-password` | `guest` | ✅ | Formulário de recuperação |
+| `POST` | `/forgot-password` | `guest` | ✅ | Envia link com resposta genérica |
+| `GET` | `/reset-password/{token}` | `guest` | ✅ | Formulário com token e e-mail |
+| `POST` | `/reset-password` | `guest` | ✅ | Redefine a senha e volta ao login |
 | `GET` | `/dashboard` | `auth` | ◐ | Dashboard estático |
 | `GET` | `/preview/403` | público | ◐ | View real de 403 |
 | `GET` | `/preview/404` | público | ◐ | View real de 404 |
@@ -128,14 +131,15 @@ flowchart TD
 - Tem nome, e-mail, senha, confirmação e aceite dos termos.
 - Dois botões de mostrar/ocultar senha.
 - Links para login e para a home.
-- O formulário é inerte: não há `POST /register`.
+- O formulário envia `POST /register` com CSRF, cria o usuário, inicia a sessão e redireciona para `/dashboard`.
+- E-mail duplicado, senha fraca ou termos não aceitos voltam ao formulário com erros inline e os dados válidos preservados.
 
 #### `/forgot-password`
 
 - Tem e-mail e botão “Enviar link de recuperação”.
 - Exibe a mensagem genérica “Se o e-mail existir, você receberá um link”.
 - Links para voltar ao login e para a home.
-- O formulário é inerte: não há `POST /forgot-password`.
+- O formulário envia `POST /forgot-password` com CSRF. A resposta é sempre genérica, independentemente de o e-mail existir, para evitar enumeração de contas.
 
 #### `/reset-password/{token}`
 
@@ -143,7 +147,7 @@ flowchart TD
 - O token vai num input oculto; o e-mail aparece como somente leitura.
 - Tem nova senha, confirmação e dois botões de mostrar/ocultar.
 - Links para pedir novo link e para a home.
-- O formulário é inerte: não há `POST /reset-password/{token}`.
+- O formulário envia `POST /reset-password` com CSRF. Token válido altera a senha e redireciona para o login; token inválido ou expirado volta ao formulário com erro e caminho para pedir um novo link.
 
 #### `/dashboard`
 
@@ -223,7 +227,7 @@ sequenceDiagram
 - **Falha:** permanece no formulário, preserva os campos válidos e exibe erros inline.
 - **Saídas:** login e home.
 - **Regra:** rota `guest`.
-- **Estado atual:** ◐ formulário visual, sem envio.
+- **Estado atual:** ✅ cadastro funcional com validação, criação do usuário, login automático e regeneração de sessão.
 
 ### 3.4 Recuperação de senha
 
@@ -232,7 +236,7 @@ sequenceDiagram
 - **Sucesso:** mensagem genérica, sem confirmar a existência da conta.
 - **Falha:** erro de validação inline.
 - **Saídas:** login e home.
-- **Estado atual:** ◐ formulário visual, sem envio.
+- **Estado atual:** ✅ envio real via broker de senha, com resposta genérica para evitar enumeração de contas.
 
 ### 3.5 Redefinição de senha
 
@@ -241,7 +245,7 @@ sequenceDiagram
 - **Sucesso:** senha alterada e redirecionamento para o login.
 - **Token inválido ou expirado:** mensagem de erro e caminho para pedir novo link.
 - **Saídas:** pedir novo link e login.
-- **Estado atual:** ◐ formulário visual, sem envio.
+- **Estado atual:** ✅ redefinição real via broker de senha, com atualização do hash e revogação do token.
 
 ### 3.6 Logout
 
@@ -411,12 +415,15 @@ flowchart TD
 | Rota | Corpo | Efeito |
 |---|---|---|
 | `POST /login` | E-mail, senha, `remember` opcional | Autentica e regenera a sessão |
+| `POST /register` | Nome, e-mail, senha, confirmação e termos | Cria usuário e inicia a sessão |
+| `POST /forgot-password` | E-mail | Envia link de recuperação com resposta genérica |
+| `POST /reset-password` | Token, e-mail, senha e confirmação | Redefine a senha e revoga o token |
 | `POST /links` | URL, expiração opcional | Cria link e devolve card |
 | `PUT /links/{id}` | URL, expiração | Atualiza link e devolve card |
 | `DELETE /links/{id}` | — | Remove link e seus cliques |
 | `POST /logout` | — | Destrói sessão |
 
-`POST /login` é `guest`; as restantes escritas exigem `auth`. `PUT` e `DELETE` exigem também que o link pertença ao usuário autenticado.
+`POST /login`, `POST /register`, `POST /forgot-password` e `POST /reset-password` são `guest`; as restantes escritas exigem `auth`. `PUT` e `DELETE` exigem também que o link pertença ao usuário autenticado.
 
 ## 6. Estados e feedback
 
@@ -448,9 +455,9 @@ flowchart TD
 | Landing | `/` | `home.blade.php` (índice de prévia) | ◐ |
 | Login | `/login` | `auth/login.blade.php` | ✅ |
 | Logout | `POST /logout` | — | ✅ |
-| Cadastro | `/register` | `auth/register.blade.php` | ◐ |
-| Recuperar senha | `/forgot-password` | `auth/forgot-password.blade.php` | ◐ |
-| Redefinir senha | `/reset-password/{token}` | `auth/reset-password.blade.php` | ◐ |
+| Cadastro | `/register` | `auth/register.blade.php` | ✅ |
+| Recuperar senha | `/forgot-password` | `auth/forgot-password.blade.php` | ✅ |
+| Redefinir senha | `/reset-password/{token}` | `auth/reset-password.blade.php` | ✅ |
 | Dashboard | `/dashboard` | `preview/dashboard.blade.php` | ◐ |
 | Modal Criar link | `POST /links` | — | ○ |
 | Lista de links | `GET /links` | — | ○ |
@@ -467,28 +474,26 @@ flowchart TD
 
 ### Lacunas atuais
 
-1. **Cadastro, recuperação e redefinição inertes:** as três telas ainda não têm `POST`.
-2. **Redirecionamento da home:** `/` ainda não manda usuários autenticados para `/dashboard`.
-3. **Dashboard estático:** KPIs, filtros, cards e paginação não usam dados reais.
-4. **Sem modal de criação:** o botão “Criar link” não abre nada.
-5. **Sem `/links`:** não há partial de lista, busca, filtro ou paginação.
-6. **Sem `/r/{slug}`:** os cards já exibem e apontam para a URL do domínio atual, mas a rota de redirecionamento ainda não existe.
-7. **Sem edição, exclusão ou estatísticas:** as ações são botões sem destino.
-8. **Sem app shell autenticado:** o dashboard usa o header público da prévia.
-9. **Erros de prévia separados do produto:** 403/404/410/500 só são acessíveis por `/preview/*`.
-10. **Sem landing definitiva:** `/` ainda é o índice de prévia.
-11. **Sem estados de carregamento, vazio ou erro:** a prévia não os exercita.
-12. **Acesso direto a `/links` sem `HX-Request`:** o contrato ainda não define se deve redirecionar para `/dashboard` ou renderizar uma página completa.
+1. **Redirecionamento da home:** `/` ainda não manda usuários autenticados para `/dashboard`.
+2. **Dashboard estático:** KPIs, filtros, cards e paginação não usam dados reais.
+3. **Sem modal de criação:** o botão “Criar link” não abre nada.
+4. **Sem `/links`:** não há partial de lista, busca, filtro ou paginação.
+5. **Sem `/r/{slug}`:** os cards já exibem e apontam para a URL do domínio atual, mas a rota de redirecionamento ainda não existe.
+6. **Sem edição, exclusão ou estatísticas:** as ações são botões sem destino.
+7. **Sem app shell autenticado:** o dashboard usa o header público da prévia.
+8. **Erros de prévia separados do produto:** 403/404/410/500 só são acessíveis por `/preview/*`.
+9. **Sem landing definitiva:** `/` ainda é o índice de prévia.
+10. **Sem estados de carregamento, vazio ou erro:** a prévia não os exercita.
+11. **Acesso direto a `/links` sem `HX-Request`:** o contrato ainda não define se deve redirecionar para `/dashboard` ou renderizar uma página completa.
 
 ### Ordem sugerida de implementação
 
-1. Cadastro, recuperação e redefinição reais: `POST /register`, `POST /forgot-password` e `POST /reset-password/{token}`.
-2. Redirecionamento de `/` para autenticados e landing definitiva.
-3. Dashboard com dados reais e app shell autenticado.
-4. Modal de criação + `POST /links`.
-5. `GET /links` com busca, filtros, ordenação e paginação.
-6. Edição, exclusão e estatísticas.
-7. `/r/{slug}` com 302, 404, 410 e registro assíncrono de cliques.
+1. Redirecionamento de `/` para autenticados e landing definitiva.
+2. Dashboard com dados reais e app shell autenticado.
+3. Modal de criação + `POST /links`.
+4. `GET /links` com busca, filtros, ordenação e paginação.
+5. Edição, exclusão e estatísticas.
+6. `/r/{slug}` com 302, 404, 410 e registro assíncrono de cliques.
 
 ### Critérios de aceitação transversais
 

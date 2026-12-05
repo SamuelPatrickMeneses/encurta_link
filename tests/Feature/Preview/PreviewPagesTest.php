@@ -6,7 +6,6 @@ namespace Tests\Feature\Preview;
 
 use App\Models\User;
 use DOMDocument;
-use DOMElement;
 use DOMNode;
 use DOMXPath;
 use Illuminate\Testing\TestResponse;
@@ -86,7 +85,7 @@ class PreviewPagesTest extends TestCase
 
         $xpath = $this->xpath($response);
 
-        $this->assertFormIsInert($xpath);
+        $this->assertFormAction($xpath, route('register.store'));
         $this->assertInput($xpath, 'name', 'text');
         $this->assertInput($xpath, 'email', 'email');
         $this->assertInput($xpath, 'password', 'password');
@@ -107,7 +106,7 @@ class PreviewPagesTest extends TestCase
 
         $xpath = $this->xpath($response);
 
-        $this->assertFormIsInert($xpath);
+        $this->assertFormAction($xpath, route('password.email'));
         $this->assertInput($xpath, 'email', 'email');
         $this->assertSubmitButton($xpath, 'Enviar link de recuperação');
         $this->assertLink($xpath, route('login'));
@@ -126,7 +125,7 @@ class PreviewPagesTest extends TestCase
 
         $xpath = $this->xpath($response);
 
-        $this->assertFormIsInert($xpath);
+        $this->assertFormAction($xpath, route('password.store'));
         $this->assertSame(
             1,
             count($this->nodes(
@@ -299,20 +298,17 @@ class PreviewPagesTest extends TestCase
         );
     }
 
-    private function assertFormIsInert(DOMXPath $xpath): void
+    private function assertFormAction(DOMXPath $xpath, string $action): void
     {
-        $forms = $this->nodes($xpath, '//form');
-
-        $this->assertGreaterThan(0, count($forms), 'A página deveria ter um formulário.');
-
-        /** @var DOMElement $form */
-        foreach ($forms as $form) {
-            $this->assertStringContainsString(
-                'preventDefault',
-                $form->getAttribute('onsubmit'),
-                'O formulário de prévia não deve navegar ao ser submetido.',
-            );
-        }
+        $this->assertSame(
+            1,
+            count($this->nodes(
+                $xpath,
+                sprintf('//form[@method="POST" and @action="%s"]', $action)
+            )),
+            sprintf('A página deveria conter um formulário POST para %s.', $action),
+        );
+        $this->assertSame(1, count($this->nodes($xpath, '//form//input[@name="_token"]')));
     }
 
     private function assertInput(DOMXPath $xpath, string $name, string $type): void

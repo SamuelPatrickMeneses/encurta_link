@@ -411,6 +411,20 @@ para não revelar se a conta existe.
 home. A escolha por `POST` impede que um prefetch, uma imagem ou um link
 acidental terminem a sessão.
 
+**O cadastro cria o utilizador e inicia a sessão no mesmo pedido.**
+`RegisterController` valida nome, e-mail único, senha confirmada com letras e
+números e aceite dos termos. O utilizador é criado com o cast `hashed` do model,
+autenticado pelo guard `web` e a sessão é regenerada antes do redirecionamento
+para `/dashboard`. Falhas voltam ao formulário com erros inline e preservam os
+campos válidos.
+
+**Recuperação e redefinição usam o broker de senha nativo.** O pedido de
+recuperação responde sempre com a mesma mensagem, independentemente de o e-mail
+existir, para evitar enumeração de contas. A redefinição usa
+`Password::reset()`, atualiza o hash, roda o `remember_token`, dispara o evento
+`PasswordReset` e revoga o token. Token inválido ou expirado volta ao formulário
+com um caminho para pedir um novo link.
+
 **As contas de teste ficam num seeder próprio, limitado a `local`/`testing`.**
 `TestUsersSeeder` cria três contas com senha conhecida para validar o login no
 navegador; `DatabaseSeeder` só o chama nesses ambientes. O seeder usa
@@ -476,10 +490,12 @@ versões ficam fixas no `package.json` (`tailwindcss` e `@tailwindcss/vite` 4.3.
 build é feito pelo Dockerfile, sem passos de npm no host.
 
 **A home temporária é um índice de prévia, não a landing definitiva.** Enquanto
-o fluxo de autenticação e o dashboard não existem, `/` lista as telas de login,
-cadastro, recuperação de senha, dashboard e erros. Os formulários são inertes e
-as rotas de erro usam `abort()` para exercitar as views reais. As rotas serão
-substituídas quando as funcionalidades correspondentes forem implementadas.
+o fluxo completo de links e o dashboard real não existem, `/` lista as telas de
+login, cadastro, recuperação de senha, dashboard e erros. Os formulários de
+autenticação já enviam dados por `POST`; a home e o dashboard continuam
+estáticos. As rotas de erro usam `abort()` para exercitar as views reais. As
+rotas serão substituídas quando as funcionalidades correspondentes forem
+implementadas.
 
 ## Lacunas conhecidas
 
