@@ -166,6 +166,11 @@ DELETE /links/{id}
 | GET | `/links/{id}/stats` | Total e série diária | HTMX polling |
 | POST | `/logout` | Encerrar sessão | Redirect |
 
+> **Estado do redirecionamento:** `GET /r/{slug}` resolve pela cache, pelo stream
+> de pendentes e pelo MySQL, devolvendo `302` para o destino, `404` para slug
+> inexistente/apagado e `410` para link expirado. O registo assíncrono de cliques
+> ainda não faz parte desta entrega.
+
 > **Estado da autenticação:** login, cadastro, recuperação e redefinição de
 > senha usam o guard de sessão `web`, com CSRF, validação, regeneração de sessão
 > e logout por `POST`. A recuperação responde de forma genérica para não revelar
