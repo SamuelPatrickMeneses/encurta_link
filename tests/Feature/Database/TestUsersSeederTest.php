@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Database;
 
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\TestUsersSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -34,5 +35,13 @@ class TestUsersSeederTest extends TestCase
         app(TestUsersSeeder::class)->run();
 
         $this->assertDatabaseCount('users', 0);
+    }
+
+    public function testDatabaseSeederCriaApenasAsContasDeTesteEmTesting(): void
+    {
+        app(DatabaseSeeder::class)->run();
+
+        $this->assertDatabaseCount('users', 3);
+        $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
     }
 }
