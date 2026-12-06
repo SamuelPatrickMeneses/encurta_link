@@ -101,6 +101,7 @@ flowchart TD
 | `POST` | `/forgot-password` | `guest` | ✅ | Envia link com resposta genérica |
 | `GET` | `/reset-password/{token}` | `guest` | ✅ | Formulário com token e e-mail |
 | `POST` | `/reset-password` | `guest` | ✅ | Redefine a senha e volta ao login |
+| `GET` | `/r/{slug}` | público | ✅ | Redireciona para o destino ou devolve 404/410 |
 | `GET` | `/dashboard` | `auth` | ◐ | Dashboard estático |
 | `GET` | `/preview/403` | público | ◐ | View real de 403 |
 | `GET` | `/preview/404` | público | ◐ | View real de 404 |
@@ -154,7 +155,7 @@ flowchart TD
 - Exige sessão; sem sessão redireciona para `/login`.
 - Mostra quatro KPIs estáticos, filtros estáticos (“Todos” e “Ativos”), quatro cards de links e paginação estática.
 - “Criar link”, “Editar”, “Estatísticas”, “Anterior” e “Próxima” são botões ou spans sem ação.
-- O slug de cada card é montado com o domínio atual e aponta para `/r/{slug}`; a rota de redirecionamento ainda não existe.
+- O slug de cada card é montado com o domínio atual e aponta para `/r/{slug}`; a rota de redirecionamento já existe.
 - Quando autenticado, o cabeçalho da prévia mostra o nome do usuário e o botão “Sair”; ainda não existe sidebar.
 - Não há modal de criação, busca funcional, filtros reais nem HTMX.
 
@@ -167,7 +168,7 @@ flowchart TD
 | `/preview/410` | Home e cadastro |
 | `/preview/500` | Home |
 
-As views são reais, mas as rotas são apenas de teste. No produto, 404 e 410 nascem de `/r/{slug}`, 403 nasce de uma política de acesso e 500 nasce de uma falha não tratada.
+As views de 404 e 410 já são usadas por `/r/{slug}`. As views de 403 e 500 continuam acessíveis apenas pelas rotas `/preview/*`.
 
 ## 3. Fluxo alvo do produto
 
@@ -352,12 +353,12 @@ flowchart TD
 ```
 
 - **Entrada:** visitante abre um link curto.
-- **Sucesso:** `302` para o destino original; o clique é registrado de forma assíncrona.
+- **Sucesso:** `302` para o destino original. O registo assíncrono do clique ainda não faz parte desta entrega.
 - **Slug inexistente ou removido:** `404`.
 - **Slug expirado:** `410`, com data de expiração quando conhecida.
 - **Acesso negado a recurso de outro usuário:** `403`, sem confirmar a existência do link.
 - **Erro inesperado:** `500` com saída para a home.
-- **Estado atual:** ○ `/r/{slug}` não existe; as views de erro só são acessíveis pelas rotas `/preview/*`.
+- **Estado atual:** ✅ `/r/{slug}` implementado com cache, stream pendente e fallback MySQL; o registo de cliques continua pendente.
 
 ## 4. Matriz de navegação alvo
 
@@ -465,8 +466,8 @@ flowchart TD
 | Modal Editar link | `GET/PUT /links/{id}` | — | ○ |
 | Confirmação de exclusão | `DELETE /links/{id}` | — | ○ |
 | Estatísticas | `GET /links/{id}/stats` | — | ○ |
-| Link inexistente | `/r/{slug}` | `errors/404.blade.php` | ◐ |
-| Link expirado | `/r/{slug}` | `errors/410.blade.php` | ◐ |
+| Link inexistente | `/r/{slug}` | `errors/404.blade.php` | ✅ |
+| Link expirado | `/r/{slug}` | `errors/410.blade.php` | ✅ |
 | Acesso negado | política de acesso | `errors/403.blade.php` | ◐ |
 | Erro interno | falha não tratada | `errors/500.blade.php` | ◐ |
 
@@ -478,10 +479,10 @@ flowchart TD
 2. **Dashboard estático:** KPIs, filtros, cards e paginação não usam dados reais.
 3. **Sem modal de criação:** o botão “Criar link” não abre nada.
 4. **Sem `/links`:** não há partial de lista, busca, filtro ou paginação.
-5. **Sem `/r/{slug}`:** os cards já exibem e apontam para a URL do domínio atual, mas a rota de redirecionamento ainda não existe.
+5. **Sem registo de cliques:** `/r/{slug}` redireciona, mas ainda não grava a linha em `clicks`.
 6. **Sem edição, exclusão ou estatísticas:** as ações são botões sem destino.
 7. **Sem app shell autenticado:** o dashboard usa o header público da prévia.
-8. **Erros de prévia separados do produto:** 403/404/410/500 só são acessíveis por `/preview/*`.
+8. **Erros de prévia parciais:** 403 e 500 só são acessíveis por `/preview/*`; 404 e 410 já nascem de `/r/{slug}`.
 9. **Sem landing definitiva:** `/` ainda é o índice de prévia.
 10. **Sem estados de carregamento, vazio ou erro:** a prévia não os exercita.
 11. **Acesso direto a `/links` sem `HX-Request`:** o contrato ainda não define se deve redirecionar para `/dashboard` ou renderizar uma página completa.
@@ -493,7 +494,7 @@ flowchart TD
 3. Modal de criação + `POST /links`.
 4. `GET /links` com busca, filtros, ordenação e paginação.
 5. Edição, exclusão e estatísticas.
-6. `/r/{slug}` com 302, 404, 410 e registro assíncrono de cliques.
+6. Registo assíncrono de cliques para `/r/{slug}`.
 
 ### Critérios de aceitação transversais
 

@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\RedirectController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,6 +19,10 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::view('/', 'home')->name('home');
+
+Route::get('/r/{slug}', RedirectController::class)
+    ->where('slug', '[0-9A-Za-z]{4,10}')
+    ->name('links.redirect');
 
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.login')->name('login');
