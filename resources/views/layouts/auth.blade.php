@@ -11,7 +11,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif
 </head>
-<body class="min-h-full bg-[#F5F5F5] text-[#171717] antialiased selection:bg-[#3B82F6] selection:text-white">
+<body class="min-h-full bg-[#0A0A0A] text-[#F5F5F5] antialiased selection:bg-[#3B82F6] selection:text-white">
     <main class="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
         <aside class="relative hidden overflow-hidden border-r border-[#262626] bg-[#0A0A0A] p-10 text-white lg:flex lg:flex-col lg:justify-between">
             <div
@@ -52,14 +52,14 @@
             </div>
         </aside>
 
-        <section class="flex min-h-screen flex-col bg-[#F5F5F5] px-6 py-8 sm:px-10">
+        <section class="flex min-h-screen flex-col bg-[#0A0A0A] px-6 py-8 sm:px-10">
             <div class="flex items-center justify-between gap-4">
                 <a href="{{ route('home') }}" class="inline-flex items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] lg:hidden">
                     <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#3B82F6] text-sm font-bold text-white">EL</span>
                     <span class="text-sm font-semibold tracking-tight">EncurtaLink</span>
                 </a>
 
-                <a href="{{ route('home') }}" class="ml-auto inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#737373] transition hover:bg-white hover:text-[#171717] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]">
+                <a href="{{ route('home') }}" class="ml-auto inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#A3A3A3] transition hover:bg-[#171717] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]">
                     <span aria-hidden="true">←</span>
                     Voltar à home
                 </a>
@@ -71,7 +71,7 @@
                 </div>
             </div>
 
-            <p class="text-center text-xs text-[#737373]">Prévia visual temporária · Os formulários não enviam dados.</p>
+            <p class="text-center text-xs text-[#525252]">EncurtaLink · Acesso à conta</p>
         </section>
     </main>
 

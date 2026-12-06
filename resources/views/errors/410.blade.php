@@ -1,4 +1,4 @@
-@extends('layouts.preview')
+@extends('layouts.public')
 
 @section('title', 'Este link expirou')
 

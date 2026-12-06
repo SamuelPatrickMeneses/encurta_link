@@ -1,4 +1,4 @@
-@extends('layouts.preview')
+@extends('layouts.public')
 
 @section('title', 'Algo deu errado')
 

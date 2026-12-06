@@ -3,16 +3,16 @@
 @section('title', 'Recuperar senha')
 
 @section('content')
-    <div class="rounded-2xl border border-[#E5E5E5] bg-white p-7 shadow-sm sm:p-8">
+    <div class="rounded-2xl border border-[#404040] bg-[#141414] p-7 sm:p-8">
         <div class="mb-8">
-            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B1220] text-[#60A5FA]">
                 <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" aria-hidden="true">
                     <path d="M4 7.5 12 13l8-5.5M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             </div>
-            <p class="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-[#3B82F6]">Acesso à conta</p>
-            <h1 class="mt-3 text-2xl font-semibold tracking-[-0.03em] text-[#171717]">Recuperar senha</h1>
-            <p class="mt-2 text-sm leading-6 text-[#737373]">Informe o e-mail da conta. Enviaremos um link para definir uma nova senha.</p>
+            <p class="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-[#60A5FA]">Acesso à conta</p>
+            <h1 class="mt-3 text-2xl font-semibold tracking-[-0.03em] text-[#F5F5F5]">Recuperar senha</h1>
+            <p class="mt-2 text-sm leading-6 text-[#A3A3A3]">Informe o e-mail da conta. Enviaremos um link para definir uma nova senha.</p>
         </div>
 
         @include('auth.partials.feedback')
@@ -21,7 +21,7 @@
             @csrf
 
             <div>
-                <label for="email" class="block text-sm font-medium text-[#404040]">E-mail</label>
+                <label for="email" class="block text-sm font-medium text-[#D4D4D4]">E-mail</label>
                 <input
                     id="email"
                     name="email"
@@ -30,7 +30,7 @@
                     value="{{ old('email') }}"
                     placeholder="voce@exemplo.com"
                     @error('email') aria-invalid="true" aria-describedby="email-error" @enderror
-                    class="mt-2 block w-full rounded-xl border border-[#D4D4D4] bg-white px-4 py-3 text-sm text-[#171717] outline-none transition placeholder:text-[#A3A3A3] focus:border-[#3B82F6] focus:ring-4 focus:ring-[#3B82F6]/10"
+                    class="mt-2 block w-full rounded-xl border border-[#404040] bg-[#141414] px-4 py-3 text-sm text-[#F5F5F5] outline-none transition placeholder:text-[#A3A3A3] focus:border-[#3B82F6] focus:ring-4 focus:ring-[#3B82F6]/10"
                 >
                 @error('email')
                     <p id="email-error" class="mt-1.5 text-xs text-[#DC2626]">{{ $message }}</p>
@@ -42,12 +42,12 @@
             </button>
         </form>
 
-        <div class="mt-5 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-sm leading-6 text-[#1E40AF]">
+        <div class="mt-5 rounded-xl border border-[#1E3A8A] bg-[#0B1220] px-4 py-3 text-sm leading-6 text-[#93C5FD]">
             Por segurança, a confirmação será sempre genérica: “Se o e-mail existir, você receberá um link.”
         </div>
 
-        <p class="mt-6 text-center text-sm text-[#737373]">
-            <a href="{{ route('login') }}" class="font-semibold text-[#2563EB] transition hover:text-[#1D4ED8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]">Voltar ao login</a>
+        <p class="mt-6 text-center text-sm text-[#A3A3A3]">
+            <a href="{{ route('login') }}" class="font-semibold text-[#60A5FA] transition hover:text-[#93C5FD] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]">Voltar ao login</a>
         </p>
 
     </div>

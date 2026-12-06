@@ -505,13 +505,10 @@ versões ficam fixas no `package.json` (`tailwindcss` e `@tailwindcss/vite` 4.3.
 `frontend`, e o container de produção fica mínimo e reproduzível. No Coolify, o
 build é feito pelo Dockerfile, sem passos de npm no host.
 
-**A home temporária é um índice de prévia, não a landing definitiva.** Enquanto
-o fluxo completo de links e o dashboard real não existem, `/` lista as telas de
-login, cadastro, recuperação de senha, dashboard e erros. Os formulários de
-autenticação já enviam dados por `POST`; a home e o dashboard continuam
-estáticos. As rotas de erro usam `abort()` para exercitar as views reais. As
-rotas serão substituídas quando as funcionalidades correspondentes forem
-implementadas.
+**A landing é pública e redireciona autenticados para o dashboard.** `/` mostra
+hero, benefícios e CTAs de entrada/cadastro; quem já tem sessão segue para
+`/dashboard`. O dashboard usa um app shell dark com sidebar. As rotas de erro
+continuam a usar `abort()` para exercitar as views reais.
 
 ## Lacunas conhecidas
 

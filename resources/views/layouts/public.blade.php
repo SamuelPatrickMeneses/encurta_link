@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>@yield('title', 'Prévia') · EncurtaLink</title>
+    <title>@yield('title', 'EncurtaLink') · EncurtaLink</title>
 
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @fonts
@@ -18,12 +18,11 @@
                 <a href="{{ route('home') }}" class="flex items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]">
                     <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#3B82F6] text-sm font-bold text-white">EL</span>
                     <span class="text-sm font-semibold tracking-tight">EncurtaLink</span>
-                    <span class="hidden rounded-full border border-[#404040] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#A3A3A3] sm:inline">Prévia</span>
                 </a>
 
                 <nav class="flex items-center gap-2">
                     @auth
-                        <span class="hidden text-sm font-medium text-[#A3A3A3] sm:inline">{{ auth()->user()->name }}</span>
+                        <a href="{{ route('dashboard') }}" class="rounded-lg px-3 py-2 text-sm font-medium text-[#D4D4D4] transition hover:bg-[#171717] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]">Dashboard</a>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit" class="rounded-lg border border-[#404040] px-3.5 py-2 text-sm font-semibold text-[#D4D4D4] transition hover:border-[#525252] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]">Sair</button>
@@ -41,9 +40,16 @@
         </main>
 
         <footer class="border-t border-[#262626]">
-            <div class="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-6 text-xs text-[#737373] sm:flex-row sm:items-center sm:justify-between">
-                <p>Ambiente temporário de validação visual.</p>
-                <p>Formulários sem envio de dados · {{ date('Y') }}</p>
+            <div class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-6 py-8 text-xs text-[#737373] sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#3B82F6] text-[10px] font-bold text-white">EL</span>
+                    <span>EncurtaLink · Links curtos. Resultados claros.</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <a href="{{ route('login') }}" class="transition hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]">Entrar</a>
+                    <a href="{{ route('register') }}" class="transition hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]">Criar conta</a>
+                    <span>{{ date('Y') }}</span>
+                </div>
             </div>
         </footer>
     </div>
