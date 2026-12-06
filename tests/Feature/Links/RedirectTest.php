@@ -8,6 +8,8 @@ use App\Models\Link;
 use App\Services\LinkService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Database\Seeders\DemoLinksSeeder;
+use Database\Seeders\TestUsersSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
@@ -87,6 +89,24 @@ class RedirectTest extends TestCase
     {
         $this->get('/r/abc')
             ->assertNotFound();
+    }
+
+    public function testLinksExibidosNoDashboardSaoValidos(): void
+    {
+        app(TestUsersSeeder::class)->run();
+        app(DemoLinksSeeder::class)->run();
+
+        $this->get(route('links.redirect', ['slug' => 'Ab3x']))
+            ->assertRedirect('https://exemplo.com/campanha-de-lancamento');
+
+        $this->get(route('links.redirect', ['slug' => 'K9mP']))
+            ->assertRedirect('https://exemplo.com/artigo/guia-de-links');
+
+        $this->get(route('links.redirect', ['slug' => 'Q2vN']))
+            ->assertRedirect('https://exemplo.com/evento/inscricao');
+
+        $this->get(route('links.redirect', ['slug' => 'Z7tR']))
+            ->assertRedirect('https://exemplo.com/relatorio-trimestral');
     }
 
     private function link(

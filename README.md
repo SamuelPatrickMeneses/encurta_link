@@ -357,7 +357,9 @@ O próprio seeder recusa correr fora de `local`/`testing`, mesmo que seja chamad
 | `samuel@encurta.test` | `password` | Samuel de Teste |
 | `demo@encurta.test` | `demo1234` | Usuário Demo |
 
-As contas são apenas para desenvolvimento e não devem ser criadas em produção.
+O `DemoLinksSeeder` cria os quatro links exibidos no dashboard (`Ab3x`, `K9mP`, `Q2vN` e `Z7tR`) para `admin@encurta.test`. O `DatabaseSeeder` executa os dois seeders em `local`/`testing`, e ambos recusam correr noutros ambientes.
+
+As contas e os links são apenas para desenvolvimento e não devem ser criados em produção.
 
 ### E-mail local com Mailpit
 
