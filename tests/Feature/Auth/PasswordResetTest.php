@@ -145,6 +145,44 @@ class PasswordResetTest extends TestCase
         $this->assertFalse(Hash::check('OutraSenha123', $user->password));
     }
 
+    public function testTokenDeOutraContaNaoRedefineSenhaDoEmailInformado(): void
+    {
+        $owner = User::factory()->create([
+            'email' => 'owner@encurta.test',
+            'password' => 'SenhaOwner1',
+        ]);
+
+        $other = User::factory()->create([
+            'email' => 'other@encurta.test',
+            'password' => 'SenhaOther1',
+        ]);
+
+        $token = Password::createToken($owner);
+        $resetUrl = route('password.reset', [
+            'token' => $token,
+            'email' => $other->email,
+        ]);
+
+        $response = $this->from($resetUrl)->post(route('password.store'), [
+            'token' => $token,
+            'email' => $other->email,
+            'password' => 'NovaSenha123',
+            'password_confirmation' => 'NovaSenha123',
+        ]);
+
+        $response
+            ->assertRedirect($resetUrl)
+            ->assertSessionHasErrors('email');
+
+        $owner->refresh();
+        $other->refresh();
+
+        $this->assertTrue(Hash::check('SenhaOwner1', $owner->password));
+        $this->assertTrue(Hash::check('SenhaOther1', $other->password));
+        $this->assertFalse(Hash::check('NovaSenha123', $owner->password));
+        $this->assertFalse(Hash::check('NovaSenha123', $other->password));
+    }
+
     public function testRedefinicaoExigeConfirmacaoDeSenha(): void
     {
         $user = User::factory()->create([
