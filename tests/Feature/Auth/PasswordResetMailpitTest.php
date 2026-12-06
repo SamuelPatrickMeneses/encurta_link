@@ -59,6 +59,18 @@ class PasswordResetMailpitTest extends TestCase
 
         $this->assertSame($email, $linkEmail);
 
+        $resetPath = parse_url($resetUrl, PHP_URL_PATH);
+        $this->assertIsString($resetPath);
+
+        $resetQuery = parse_url($resetUrl, PHP_URL_QUERY);
+        $resetLink = $resetPath . (is_string($resetQuery) ? '?' . $resetQuery : '');
+
+        $this->get($resetLink)
+            ->assertOk()
+            ->assertSee('Redefinir senha')
+            ->assertSee($token)
+            ->assertSee($email);
+
         $resetResponse = $this->post(route('password.store'), [
             'token' => $token,
             'email' => $linkEmail,
