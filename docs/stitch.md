@@ -20,7 +20,7 @@ A aplicação é server-side, feita com Blade, HTMX e Tailwind CSS. A interface 
 - Controle de expiração e gerenciamento dos próprios links.
 - Estatísticas simples de cliques por link.
 - Redirecionamento rápido com cache.
-- Interface responsiva com tema claro e escuro.
+- Interface responsiva em dark mode.
 
 ### Público
 
@@ -48,25 +48,9 @@ A aplicação é server-side, feita com Blade, HTMX e Tailwind CSS. A interface 
 
 A identidade é **preto, cinza e azul**. Verde, amarelo e vermelho aparecem apenas como cores semânticas de estado, nunca como cores de marca.
 
-### Tema claro
+### Tema único
 
-| Token | Hex | Uso |
-|---|---|---|
-| `ink-950` | `#0A0A0A` | Texto principal, logo, sidebar |
-| `ink-900` | `#171717` | Títulos e botões neutros |
-| `gray-700` | `#404040` | Texto secundário forte |
-| `gray-500` | `#737373` | Texto auxiliar, metadados |
-| `gray-300` | `#D4D4D4` | Bordas e divisores |
-| `gray-200` | `#E5E5E5` | Bordas de cards e inputs |
-| `gray-100` | `#F5F5F5` | Superfícies suaves, hover |
-| `gray-50` | `#FAFAFA` | Fundo da página |
-| `white` | `#FFFFFF` | Cards de autenticação, modais e formulários |
-| `blue-700` | `#1D4ED8` | Hover do CTA primário |
-| `blue-600` | `#2563EB` | CTA primário, links, foco |
-| `blue-100` | `#DBEAFE` | Fundo de seleção e destaque |
-| `blue-950` | `#172554` | Texto sobre fundo azul claro |
-
-### Tema escuro
+A interface é **dark-only**. Não há variante clara nem alternador de tema.
 
 | Token | Hex | Uso |
 |---|---|---|
@@ -92,9 +76,8 @@ A identidade é **preto, cinza e azul**. Verde, amarelo e vermelho aparecem apen
 
 ### Regras de aplicação
 
-- Em telas claras, o fundo é cinza muito claro; cards de autenticação e conteúdo comum podem ser brancos.
-- No dashboard, os cards de estatísticas e de links usam fundo escuro `#141414` mesmo no tema claro, criando contraste com a página.
-- A sidebar autenticada é preta em ambos os temas, criando uma âncora visual.
+- Todas as telas usam fundo `#0A0A0A`; cards e modais usam `#141414` ou `#1C1C1C`.
+- A sidebar autenticada é preta, criando uma âncora visual.
 - O azul é reservado para: CTA primário, link, foco visível, filtro selecionado, item ativo da navegação e série de dados.
 - Botões destrutivos usam vermelho apenas no momento da confirmação.
 - Nunca usar azul para indicar erro ou vermelho para indicar ação principal.
@@ -123,7 +106,7 @@ Regras:
 - Padding interno de **24–32 px**; nunca deixar conteúdo encostado à borda.
 - Distância mínima de **20 px** entre o conteúdo e a borda, mesmo em cards compactos.
 - Título, valor e ações devem ter uma hierarquia clara, com espaço vertical entre eles.
-- No tema escuro, o card pode usar `#1C1C1C` para se diferenciar do fundo `#0A0A0A`.
+- No fundo principal, o card pode usar `#1C1C1C` para se diferenciar do fundo `#0A0A0A`.
 - O azul aparece nos ícones, no valor em destaque ou numa linha/área do gráfico; não no fundo inteiro do card.
 
 ### Proporção visual
@@ -170,15 +153,14 @@ Usado na landing e nas telas de autenticação.
 
 - Logo “EncurtaLink” à esquerda.
 - Links “Entrar” e “Criar conta” à direita.
-- Alternador de tema claro/escuro.
-- No mobile: logo, alternador de tema e menu compacto.
+- No mobile: logo e menu compacto.
 
 ### App shell autenticado
 
 Usado no dashboard e nas páginas de erro autenticadas.
 
 - **Desktop:** sidebar preta fixa de 240 px, com logo, navegação e menu do usuário.
-- **Mobile:** header compacto com logo, tema e menu; barra inferior com Dashboard, Links e Conta.
+- **Mobile:** header compacto com logo e menu; barra inferior com Dashboard, Links e Conta.
 - Área de conteúdo com largura máxima de 1280 px e padding de 24–32 px.
 - Item ativo da navegação marcado com uma barra azul e fundo cinza escuro.
 - Menu do usuário exibe nome, e-mail e ação “Sair”.
@@ -187,7 +169,7 @@ Usado no dashboard e nas páginas de erro autenticadas.
 
 - Desktop: layout dividido.
   - Lado esquerdo: painel preto com marca, frase curta e ilustração abstrata de links/linhas.
-  - Lado direito: fundo cinza claro com card branco centralizado.
+  - Lado direito: fundo `#0A0A0A` com card `#141414` centralizado.
 - Mobile: apenas o card do formulário, com marca compacta no topo.
 - O painel preto não deve competir com o formulário: sem imagens de banco, sem gradientes coloridos.
 
@@ -206,8 +188,8 @@ Usado no dashboard e nas páginas de erro autenticadas.
 ### Botões
 
 - **Primário:** fundo azul, texto branco, hover azul escuro, foco com anel azul.
-- **Secundário:** fundo preto ou branco com borda cinza, texto preto.
-- **Ghost:** sem fundo, texto cinza, hover cinza claro.
+- **Secundário:** fundo `#141414` com borda cinza, texto claro.
+- **Ghost:** sem fundo, texto cinza, hover `#1C1C1C`.
 - **Destrutivo:** fundo vermelho ou contorno vermelho, apenas em confirmações.
 - **Desabilitado:** cinza, sem hover, com `cursor: not-allowed`.
 - **Loading:** spinner discreto e texto “Encurtando…”, “Salvando…” ou “Excluindo…”.
@@ -223,7 +205,7 @@ Usado no dashboard e nas páginas de erro autenticadas.
 
 ### Cards
 
-- Cards de autenticação e conteúdo comum podem ser brancos ou `night-800`.
+- Cards de autenticação e conteúdo comum usam `night-800` (`#1C1C1C`).
 - Cards do dashboard usam fundo `#141414`, borda de **2 px** em `#404040`, cantos arredondados em **16 px** e **sem sombra**.
 - O padding interno é de **24–32 px**; o conteúdo nunca encosta à borda.
 - Título, metadados e ações ficam bem separados, com espaço vertical entre as zonas.
@@ -232,7 +214,7 @@ Usado no dashboard e nas páginas de erro autenticadas.
 
 ### Badges de status
 
-- **Ativo:** fundo azul claro, texto azul escuro, ponto azul.
+- **Ativo:** fundo azul translúcido, texto azul claro, ponto azul.
 - **Expirado:** fundo cinza, texto cinza escuro, ícone de relógio.
 - **A processar:** fundo âmbar suave, texto âmbar escuro, spinner pequeno.
 - Sempre com texto; não usar apenas cor.
@@ -278,7 +260,6 @@ Usado no dashboard e nas páginas de erro autenticadas.
 
 - CTA principal para `/register`.
 - CTA secundário para `/login`.
-- Alternador de tema.
 - Logo leva para `/`.
 - Se o usuário já estiver autenticado, a landing redireciona para `/dashboard`.
 
@@ -296,7 +277,7 @@ Usado no dashboard e nas páginas de erro autenticadas.
 **Layout**
 
 - Layout dividido de autenticação.
-- Card branco de aproximadamente 420 px.
+- Card escuro `#141414` de aproximadamente 420 px.
 - Título “Entrar” e subtítulo curto.
 - Campos “E-mail” e “Senha”.
 - Botão “Entrar” em largura total.
@@ -661,14 +642,14 @@ Usar estes exemplos para dar realismo ao mockup:
 
 ## 11. Prompt mestre para o Stitch
 
-Copie o texto abaixo para iniciar a geração. Gere primeiro a versão desktop e depois adapte para mobile e para o tema escuro.
+Copie o texto abaixo para iniciar a geração. Gere primeiro a versão desktop e depois adapte para mobile. O tema é dark-only.
 
 ```text
 Crie a interface de uma aplicação web chamada EncurtaLink, um encurtador de links com autenticação, gerenciamento de links e estatísticas de cliques.
 
-Estilo: minimalista, técnico e confiável. A identidade visual usa preto carvão (#0A0A0A), cinzas neutros (#F5F5F5, #E5E5E5, #737373) e azul (#2563EB) como cor de ação. Fundo geral em cinza muito suave, sidebar preta, tipografia Inter e URLs em JetBrains Mono. No dashboard, os cards de estatísticas e de links têm fundo escuro (#141414), borda grossa de 2 px num tom mais claro (#404040), cantos arredondados de 16 px, padding interno de 24–32 px e nenhuma sombra, para que nada fique colado à borda. O azul é usado apenas em CTAs, links, foco, seleção e gráficos. Não usar gradientes coloridos, imagens de banco de imagens ou sombras.
+Estilo: minimalista, técnico e confiável. A interface é dark-only. A identidade visual usa preto carvão (#0A0A0A), cinzas neutros (#F5F5F5, #A3A3A3, #737373) e azul (#3B82F6) como cor de ação. Fundo geral em #0A0A0A, sidebar preta, tipografia Inter e URLs em JetBrains Mono. No dashboard, os cards de estatísticas e de links têm fundo escuro (#141414), borda grossa de 2 px em #404040, cantos arredondados de 16 px, padding interno de 24–32 px e nenhuma sombra, para que nada fique colado à borda. O azul é usado apenas em CTAs, links, foco, seleção e gráficos. Não usar gradientes coloridos, imagens de banco de imagens ou sombras.
 
-Crie um design system com botões primário/secundário/ghost/destrutivo, inputs com label e erro inline, badges de status, cards, modais, toasts, skeletons, KPIs e gráfico de linha azul com tabela alternativa. Inclua tema claro e escuro.
+Crie um design system dark-only com botões primário/secundário/ghost/destrutivo, inputs com label e erro inline, badges de status, cards, modais, toasts, skeletons, KPIs e gráfico de linha azul com tabela alternativa.
 
 Telas necessárias:
 1. Landing page com hero escuro, título “Links curtos. Resultados claros.”, exemplo de URL curta, CTAs “Criar conta” e “Entrar”, benefícios e mockup do dashboard.
@@ -701,7 +682,6 @@ Priorize clareza, contraste, estados de carregamento, foco visível e responsivi
 7. Painel de estatísticas.
 8. Páginas de erro.
 9. Variantes mobile.
-10. Variante dark mode.
 
 ## 13. Inventário atual no Stitch
 
@@ -709,11 +689,8 @@ Projeto: [`projects/7113541859369795490`](https://stitch.withgoogle.com/projects
 
 | Tela | ID | Estado |
 |---|---|---|
-| Landing Page | `8a588fdced364cd6af060f0b6a208dc5` | Atualizada |
 | Landing Page (Dark) | `c9780ec9f6a249f589c067a329659040` | Atualizada |
-| Login | `b6f571cfda7045dc8696d00b79f22a7e` | Atualizada |
 | Login (Dark) | `924ff086976b4e60b080c3b9ecfb7f92` | Atualizada |
-| Cadastro | `ca903abd878b4d368512fb7b9ac2bee6` | Atualizada |
 | Cadastro (Dark) | `b8fbd92194194fbcb2940e4bf1153653` | Atualizada |
 | Recuperar senha (Dark) | `020901a3ab3e4a39b62d683dba0f4b2c` | Criada |
 | Redefinir senha (Dark) | `4468dcab47e54f7f90ddbb689a81a879` | Criada |
@@ -738,4 +715,7 @@ Projeto: [`projects/7113541859369795490`](https://stitch.withgoogle.com/projects
 ### Pendente
 
 - Variantes mobile das telas principais.
-- Revisão final de conteúdo e consistência entre tema claro e escuro.
+- Remover a tela duplicada de “Recuperar senha (Dark)” (`40ae3fb1fcee46e98d7d516727eee8e4`).
+- Gerar as superfícies **Lista de links** e **Card de link**.
+- Gerar a tela **500 — Erro interno**.
+- Revisão final de conteúdo do tema dark-only.

@@ -50,7 +50,7 @@ Desenvolver uma aplicação web de encurtamento de URLs com autenticação, gere
 - Registro assíncrono de cliques com job `RegisterClick`.
 - Dashboard com total de cliques e série diária.
 - Filtro, busca e paginação de links.
-- Dark mode com Tailwind CSS.
+- Dark mode único com Tailwind CSS.
 - Interface responsiva com partials HTMX.
 
 ## Stack
@@ -61,7 +61,7 @@ Desenvolver uma aplicação web de encurtamento de URLs com autenticação, gere
 | Framework | Laravel 13 | Backend, rotas, Eloquent e filas |
 | Autenticação | Laravel Auth (guard `web`) | Login, cadastro, recuperação, redefinição e logout |
 | Frontend | Blade + HTMX 2.0.11 | Renderização server-side e interações parciais |
-| Estilo | Tailwind CSS 4.3.5 | Layout responsivo e dark mode |
+| Estilo | Tailwind CSS 4.3.5 | Layout responsivo em dark mode |
 | Build | Vite | Compilação de CSS e JavaScript |
 | Banco de dados | MySQL 8 | Dados persistentes com `utf8mb4` |
 | Cache | Redis 7 | Cache de slugs e demais estruturas voláteis |
