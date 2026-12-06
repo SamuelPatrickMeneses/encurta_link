@@ -185,7 +185,22 @@ class PreviewPagesTest extends TestCase
 
         foreach (['Ab3x', 'K9mP', 'Q2vN', 'Z7tR'] as $slug) {
             $this->assertLink($xpath, url('/r/' . $slug));
+            $this->assertSame(
+                1,
+                count($this->nodes(
+                    $xpath,
+                    sprintf('//button[@type="button" and @data-copy="%s"]', url('/r/' . $slug))
+                ))
+            );
         }
+
+        $this->assertSame(
+            4,
+            count($this->nodes(
+                $xpath,
+                '//button[@type="button" and @data-copy and normalize-space(.)="Copiar"]'
+            ))
+        );
 
         $response->assertDontSee('encurta.link/');
 
