@@ -19,7 +19,11 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::view('/', 'home')->name('home');
+Route::get('/', function () {
+    return auth()->check()
+        ? redirect()->route('dashboard')
+        : view('home');
+})->name('home');
 
 Route::get('/r/{slug}', RedirectController::class)
     ->where('slug', '[0-9A-Za-z_-]{4,20}')
