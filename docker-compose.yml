@@ -26,6 +26,35 @@ x-app-environment: &app-environment
   REDIS_PORT: 6379
   REDIS_PASSWORD: ${REDIS_PASSWORD:-null}
 
+x-dev-environment: &dev-environment
+  APP_ENV: local
+  APP_DEBUG: "true"
+  APP_URL: http://localhost:${FORWARD_APP_PORT:-8080}
+  LOG_LEVEL: ${LOG_LEVEL:-debug}
+  DB_CONNECTION: mysql
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_DATABASE: ${DB_DATABASE:-encurta_link}
+  DB_USERNAME: ${DB_USERNAME:-app}
+  DB_PASSWORD: ${DB_PASSWORD:-password}
+  CACHE_STORE: redis
+  SESSION_DRIVER: file
+  QUEUE_CONNECTION: redis
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  REDIS_PASSWORD: ${REDIS_PASSWORD:-null}
+  MAIL_MAILER: smtp
+  MAIL_HOST: mailpit
+  MAIL_PORT: 1025
+
+x-dev-volumes: &dev-volumes
+  - ./app:/var/www/html/app
+  - ./config:/var/www/html/config
+  - ./database:/var/www/html/database
+  - ./resources:/var/www/html/resources
+  - ./routes:/var/www/html/routes
+  - storage_data:/var/www/html/storage
+
 x-production-dependencies: &production-dependencies
   db:
     condition: service_healthy
@@ -50,6 +79,7 @@ services:
   app:
     build: *app-build
     image: encurta-link-app:${APP_IMAGE_TAG:-latest}
+    profiles: ["prod"]
     restart: unless-stopped
     env_file:
       - .env
@@ -64,6 +94,7 @@ services:
   queue:
     build: *app-build
     image: encurta-link-app:${APP_IMAGE_TAG:-latest}
+    profiles: ["prod"]
     restart: unless-stopped
     command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
     env_file:
@@ -78,6 +109,7 @@ services:
   scheduler:
     build: *app-build
     image: encurta-link-app:${APP_IMAGE_TAG:-latest}
+    profiles: ["prod"]
     restart: unless-stopped
     command: ["php", "artisan", "schedule:work"]
     env_file:
@@ -95,12 +127,75 @@ services:
       dockerfile: Dockerfile
       target: web
     image: encurta-link-web:${APP_IMAGE_TAG:-latest}
+    profiles: ["prod"]
     restart: unless-stopped
     environment:
       APP_HOST: app
       NGINX_ENVSUBST_FILTER: APP_HOST
     depends_on:
       app:
+        condition: service_healthy
+    healthcheck: *web-healthcheck
+    networks:
+      - encurta-link-network
+
+  app-dev:
+    build: *app-build
+    image: encurta-link-app:${APP_IMAGE_TAG:-latest}
+    profiles: ["dev"]
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment: *dev-environment
+    volumes: *dev-volumes
+    depends_on: *production-dependencies
+    healthcheck: *app-healthcheck
+    networks:
+      - encurta-link-network
+
+  queue-dev:
+    build: *app-build
+    image: encurta-link-app:${APP_IMAGE_TAG:-latest}
+    profiles: ["dev"]
+    restart: unless-stopped
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    env_file:
+      - .env
+    environment: *dev-environment
+    volumes: *dev-volumes
+    depends_on: *production-dependencies
+    networks:
+      - encurta-link-network
+
+  scheduler-dev:
+    build: *app-build
+    image: encurta-link-app:${APP_IMAGE_TAG:-latest}
+    profiles: ["dev"]
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    env_file:
+      - .env
+    environment: *dev-environment
+    volumes: *dev-volumes
+    depends_on: *production-dependencies
+    networks:
+      - encurta-link-network
+
+  web-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+    image: encurta-link-web:${APP_IMAGE_TAG:-latest}
+    profiles: ["dev"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FORWARD_APP_PORT:-8080}:80"
+    environment:
+      APP_HOST: app-dev
+      NGINX_ENVSUBST_FILTER: APP_HOST
+    depends_on:
+      app-dev:
         condition: service_healthy
     healthcheck: *web-healthcheck
     networks:
@@ -139,6 +234,7 @@ services:
 
   db:
     image: mysql:8.4
+    profiles: ["dev", "prod"]
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-password}
@@ -200,7 +296,7 @@ services:
 
   mailpit:
     image: axllent/mailpit:latest
-    profiles: ["mailpit", "test"]
+    profiles: ["dev", "mailpit", "test"]
     restart: unless-stopped
     ports:
       - "127.0.0.1:${FORWARD_MAILPIT_PORT:-1025}:1025"
