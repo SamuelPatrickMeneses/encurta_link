@@ -171,6 +171,11 @@ DELETE /links/{id}
 > inexistente/apagado e `410` para link expirado. O registo assíncrono de cliques
 > ainda não faz parte desta entrega.
 
+> **Estado da criação:** `POST /links` exige sessão, valida a URL e a expiração,
+> reserva o slug via `LinkService::generate()` e devolve o card por HTMX. O
+> fallback sem HTMX redireciona para o dashboard. A lista do dashboard continua
+> estática.
+
 > **Estado da autenticação:** login, cadastro, recuperação e redefinição de
 > senha usam o guard de sessão `web`, com CSRF, validação, regeneração de sessão
 > e logout por `POST`. A recuperação responde de forma genérica para não revelar
