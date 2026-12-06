@@ -398,10 +398,12 @@ com um caminho para pedir um novo link.
 
 **As contas de teste ficam num seeder próprio, limitado a `local`/`testing`.**
 `TestUsersSeeder` cria três contas com senha conhecida para validar o login no
-navegador; `DatabaseSeeder` só o chama nesses ambientes. O seeder usa
-`updateOrCreate`, pelo que pode ser executado repetidamente sem duplicar
-e-mails. As credenciais estão documentadas no README e aparecem no formulário
-de login apenas em `local`/`testing`.
+navegador e recusa correr em qualquer outro ambiente. `DatabaseSeeder` também só
+o chama nesses ambientes, mas a guarda interna protege contra uma chamada direta
+a `db:seed --class=TestUsersSeeder`. O seeder usa `updateOrCreate`, pelo que pode
+ser executado repetidamente sem duplicar e-mails. As credenciais estão
+documentadas no README e aparecem no formulário de login apenas em
+`local`/`testing`.
 
 ## Nomenclatura
 

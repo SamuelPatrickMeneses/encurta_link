@@ -12,6 +12,10 @@ class TestUsersSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            return;
+        }
+
         $users = [
             [
                 'name' => 'Admin de Teste',
@@ -31,14 +35,15 @@ class TestUsersSeeder extends Seeder
         ];
 
         foreach ($users as $user) {
-            User::updateOrCreate(
+            $model = User::updateOrCreate(
                 ['email' => $user['email']],
                 [
                     'name' => $user['name'],
                     'password' => Hash::make($user['password']),
-                    'email_verified_at' => now(),
                 ],
             );
+
+            $model->forceFill(['email_verified_at' => now()])->save();
         }
     }
 }
