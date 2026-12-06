@@ -63,7 +63,7 @@ class CreateLinkTest extends TestCase
     public function testCriaLinkComHtmxEDevolveOCard(): void
     {
         $user = User::factory()->create();
-        $expiresAt = now()->addDay();
+        $expiresAt = now()->addDay()->startOfMinute();
 
         $response = $this->actingAs($user)
             ->withHeader('HX-Request', 'true')
