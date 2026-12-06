@@ -124,10 +124,15 @@ services:
       REDIS_CLIENT: phpredis
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      MAILPIT_SMTP_HOST: mailpit
+      MAILPIT_SMTP_PORT: 1025
+      MAILPIT_API_URL: http://mailpit:8025
     depends_on:
       db-test:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      mailpit:
         condition: service_healthy
     networks:
       - encurta-link-network
@@ -193,9 +198,22 @@ services:
       retries: 10
       start_period: 10s
 
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["mailpit", "test"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FORWARD_MAILPIT_PORT:-1025}:1025"
+      - "127.0.0.1:${FORWARD_MAILPIT_DASHBOARD_PORT:-8025}:8025"
+    environment:
+      MP_MAX_MESSAGES: 5000
+    networks:
+      - encurta-link-network
+
 networks:
   encurta-link-network:
-    driver: bridge
+    external: true
+    name: encurta-link-network
 
 volumes:
   mysql_data:

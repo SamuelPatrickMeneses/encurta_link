@@ -272,13 +272,26 @@ A tabela `clicks` é a fonte de verdade. Redis pode ser usado como cache de leit
 
 - `compose.yaml`: ambiente local baseado no Laravel Sail, com Nginx, MySQL, Redis, Mailpit e Selenium.
 - `docker-compose.yml`: topologia de produção consumida pelo Coolify, com aplicação PHP-FPM, Nginx, workers, scheduler, MySQL e Redis.
-- O `docker-compose.yml` também declara `test` e `db-test` no profile `test`, usados para executar a suíte de forma isolada.
-- O arquivo de produção não declara `ports` nem `expose`; todos os serviços se comunicam pela rede interna do Compose.
+- O profile `mailpit` do `docker-compose.yml` adiciona um servidor local de e-mail para desenvolvimento, sem iniciá-lo na topologia de produção.
+- O `docker-compose.yml` também declara `test`, `db-test` e `mailpit` no profile `test`, usados para executar a suíte e testar e-mails localmente.
+- Nenhum serviço da topologia de produção publica portas. O Mailpit, no profile local, publica SMTP e interface apenas em `127.0.0.1`.
 - O proxy do Coolify configura a entrada pública e encaminha o tráfego para `web:80`.
 
 ### Rede, volumes e saúde dos serviços
 
-- Os containers de produção pertencem à rede bridge privada `encurta-link-network`.
+- A rede `encurta-link-network` é externa e partilhada. Ela precisa existir antes de subir o `docker-compose.yml`:
+  ```bash
+  docker network create encurta-link-network
+  ```
+- Como a rede é externa, `docker compose down` não a remove. Isso permite criar o Mailpit noutro projeto Compose e ligá-lo à mesma rede.
+- Um projeto Compose separado pode entrar na rede com:
+  ```yaml
+  networks:
+    encurta-link-network:
+      external: true
+      name: encurta-link-network
+  ```
+- No Coolify, crie a rede no servidor antes do primeiro deploy ou configure-a como recurso externo do projeto.
 - MySQL e Redis usam volumes nomeados, respectivamente `mysql_data` e `redis_data`.
 - `db-test` usa `tmpfs` e não compartilha o volume do MySQL de produção: o banco de testes é recriado a cada execução.
 - O volume `storage_data` preserva `storage/`, incluindo `storage/framework/sessions/`, entre reinícios dos containers.
@@ -332,9 +345,49 @@ docker compose -f docker-compose.yml exec app \
 
 As contas são apenas para desenvolvimento e não devem ser criadas em produção.
 
+### E-mail local com Mailpit
+
+O Mailpit captura os e-mails enviados pela aplicação e expõe uma interface web para inspeção. O SMTP não envia mensagens para destinatários reais.
+
+No ambiente local baseado em `compose.yaml`, o serviço já está declarado:
+
+```bash
+docker compose -f compose.yaml up -d mailpit
+```
+
+Na stack baseada em `docker-compose.yml`, ative o profile `mailpit`:
+
+```bash
+docker compose -f docker-compose.yml --profile mailpit up -d mailpit
+```
+
+O profile mantém o serviço fora da topologia de produção: sem `--profile mailpit` ou `--profile test`, o Mailpit não é iniciado. O profile `test` também o inclui para facilitar os testes manuais de recuperação de senha.
+
+Como `encurta-link-network` é externa, o Mailpit também pode ser criado noutro projeto Compose. Basta ligar o serviço à rede `encurta-link-network`; a aplicação continua a resolvê-lo por `MAIL_HOST=mailpit`.
+
+A interface fica em `http://localhost:8025`. Dentro da rede do Compose, a aplicação usa `MAIL_HOST=mailpit` e `MAIL_PORT=1025`; no host, o SMTP fica em `127.0.0.1:1025`.
+
+As variáveis relevantes do `.env` são:
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_HOST=mailpit
+MAIL_PORT=1025
+```
+
+Para testar a recuperação de senha, abra `/forgot-password`, informe o e-mail de uma conta de teste e consulte a mensagem em `http://localhost:8025`. O link do e-mail abre `/reset-password/{token}`.
+
+Para parar apenas o Mailpit:
+
+```bash
+docker compose -f docker-compose.yml --profile mailpit stop mailpit
+```
+
+> O Mailpit é somente para desenvolvimento. Em produção, configure um provedor SMTP real ou um serviço transacional e mantenha essas variáveis fora do repositório.
+
 ### Problemas comuns
 
-**O Compose escolheu o arquivo errado.** Como existem `compose.yaml` e `docker-compose.yml`, indique sempre o arquivo com `-f`. Use `compose.yaml` no ambiente local e `docker-compose.yml` na topologia de produção. Não existe um profile `prod`; o profile `test` existe apenas para a suíte de testes.
+**O Compose escolheu o arquivo errado.** Como existem `compose.yaml` e `docker-compose.yml`, indique sempre o arquivo com `-f`. Use `compose.yaml` no ambiente local e `docker-compose.yml` na topologia de produção. Não existe um profile `prod`; o profile `test` agrupa a suíte de testes e o Mailpit local.
 
 **`groupadd: invalid group ID` durante o build do Sail.** O `.env` não tem `WWWUSER`/`WWWGROUP`. Adicione os IDs do utilizador do host:
 
@@ -473,7 +526,9 @@ Depois de mexer no `composer.json`, a imagem de desenvolvimento tem de ser recon
 
 #### Execução isolada em container
 
-O `docker-compose.yml` declara os serviços `test` e `db-test` no profile `test`. O serviço `test` usa o estágio `test` do `Dockerfile` e depende do MySQL de teste (`db-test`, efémero em `tmpfs`) e do Redis; o Compose espera os healthchecks antes de executar.
+O `docker-compose.yml` declara os serviços `test`, `db-test` e `mailpit` no profile `test`. O serviço `test` usa o estágio `test` do `Dockerfile` e depende do MySQL de teste (`db-test`, efémero em `tmpfs`), do Redis e do Mailpit; o Compose espera os healthchecks antes de executar.
+
+O teste `PasswordResetMailpitTest` envia um e-mail real para o Mailpit, consulta a API em `http://mailpit:8025`, extrai o link de recuperação e conclui a redefinição da senha. Se o Mailpit não estiver disponível, o teste é marcado como skipped para não quebrar execuções locais sem o serviço.
 
 Para correr a suíte completa:
 

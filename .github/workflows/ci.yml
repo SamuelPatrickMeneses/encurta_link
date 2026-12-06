@@ -52,6 +52,19 @@ jobs:
           --health-timeout=5s
           --health-retries=12
 
+      # Mailpit recebe os e-mails reais enviados pela aplicação nos testes de
+      # recuperação de senha. A suite consulta a API em 127.0.0.1:8025.
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+          - 8025:8025
+        options: >-
+          --health-cmd="wget -qO- http://127.0.0.1:8025/api/v1/info > /dev/null || exit 1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
     # Credenciais de ambiente descartável, só existindo no runner. O que a
     # suíte precisa de mais — REDIS_DB, REDIS_PREFIX, APP_ENV — está em
     # `phpunit.xml`, que é versionado e ilegível para quem não tem o repositório.
@@ -65,6 +78,9 @@ jobs:
       REDIS_CLIENT: phpredis
       REDIS_HOST: 127.0.0.1
       REDIS_PORT: 6379
+      MAILPIT_SMTP_HOST: 127.0.0.1
+      MAILPIT_SMTP_PORT: 1025
+      MAILPIT_API_URL: http://127.0.0.1:8025
 
     steps:
       - name: Obter o código
