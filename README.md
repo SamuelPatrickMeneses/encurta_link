@@ -302,11 +302,11 @@ A tabela `clicks` é a fonte de verdade. Redis pode ser usado como cache de leit
       name: encurta-link-network
   ```
 - No Coolify, crie a rede no servidor antes do primeiro deploy e defina `COMPOSE_PROFILES=prod`, ou configure-a como recurso externo do projeto.
-- MySQL e Redis usam volumes separados por ambiente:
-  - produção: `mysql_data` e `redis_data`;
-  - desenvolvimento: `mysql_dev_data` e `redis_dev_data`;
+- MySQL, Redis e storage usam volumes separados por ambiente:
+  - produção: `mysql_data`, `redis_data` e `storage_data`;
+  - desenvolvimento: `mysql_dev_data`, `redis_dev_data` e `storage_dev_data`;
   - testes: `db-test` usa `tmpfs`, sem volume persistente.
-- `dev` e `prod` não partilham o mesmo servidor MySQL nem o mesmo Redis. O `app-dev` liga a `db-dev` e `redis-dev`; o `app` de produção liga a `db` e `redis`.
+- `dev` e `prod` não partilham MySQL, Redis nem storage. O `app-dev` liga a `db-dev` e `redis-dev`; o `app` de produção liga a `db` e `redis`.
 - O volume `storage_data` preserva `storage/`, incluindo `storage/framework/sessions/`, entre reinícios dos containers.
 - `db` e `redis` possuem healthchecks e os serviços dependentes aguardam `service_healthy`.
 - `app`, `queue`, `scheduler`, `db` e `redis` permanecem internos e não publicam portas.
