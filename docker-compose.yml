@@ -32,7 +32,7 @@ x-dev-environment: &dev-environment
   APP_URL: http://localhost:${FORWARD_APP_PORT:-8080}
   LOG_LEVEL: ${LOG_LEVEL:-debug}
   DB_CONNECTION: mysql
-  DB_HOST: db
+  DB_HOST: db-dev
   DB_PORT: 3306
   DB_DATABASE: ${DB_DATABASE:-encurta_link}
   DB_USERNAME: ${DB_USERNAME:-app}
@@ -40,7 +40,7 @@ x-dev-environment: &dev-environment
   CACHE_STORE: redis
   SESSION_DRIVER: file
   QUEUE_CONNECTION: redis
-  REDIS_HOST: redis
+  REDIS_HOST: redis-dev
   REDIS_PORT: 6379
   REDIS_PASSWORD: ${REDIS_PASSWORD:-null}
   MAIL_MAILER: smtp
@@ -59,6 +59,12 @@ x-production-dependencies: &production-dependencies
   db:
     condition: service_healthy
   redis:
+    condition: service_healthy
+
+x-dev-dependencies: &dev-dependencies
+  db-dev:
+    condition: service_healthy
+  redis-dev:
     condition: service_healthy
 
 x-app-healthcheck: &app-healthcheck
@@ -148,7 +154,7 @@ services:
       - .env
     environment: *dev-environment
     volumes: *dev-volumes
-    depends_on: *production-dependencies
+    depends_on: *dev-dependencies
     healthcheck: *app-healthcheck
     networks:
       - encurta-link-network
@@ -163,7 +169,7 @@ services:
       - .env
     environment: *dev-environment
     volumes: *dev-volumes
-    depends_on: *production-dependencies
+    depends_on: *dev-dependencies
     networks:
       - encurta-link-network
 
@@ -177,7 +183,7 @@ services:
       - .env
     environment: *dev-environment
     volumes: *dev-volumes
-    depends_on: *production-dependencies
+    depends_on: *dev-dependencies
     networks:
       - encurta-link-network
 
@@ -234,7 +240,7 @@ services:
 
   db:
     image: mysql:8.4
-    profiles: ["dev", "prod"]
+    profiles: ["prod"]
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-password}
@@ -244,6 +250,27 @@ services:
       MYSQL_ROOT_HOST: "%"
     volumes:
       - mysql_data:/var/lib/mysql
+    networks:
+      - encurta-link-network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  db-dev:
+    image: mysql:8.4
+    profiles: ["dev"]
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-password}
+      MYSQL_DATABASE: ${DB_DATABASE:-encurta_link}
+      MYSQL_USER: ${DB_USERNAME:-app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-password}
+      MYSQL_ROOT_HOST: "%"
+    volumes:
+      - mysql_dev_data:/var/lib/mysql
     networks:
       - encurta-link-network
     healthcheck:
@@ -276,6 +303,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    profiles: ["prod", "test"]
     restart: unless-stopped
     # Carrega a Redis Function `gerar_slug` a cada arranque, a partir do
     # ficheiro montado. Sem isto, o AOF devolveria a versão da biblioteca que
@@ -283,6 +311,24 @@ services:
     command: ["sh", "/etc/redis/start.sh", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
+      - ./docker/redis/encurtador.lua:/etc/redis/encurtador.lua:ro
+      - ./docker/redis/start.sh:/etc/redis/start.sh:ro
+    networks:
+      - encurta-link-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis-dev:
+    image: redis:7-alpine
+    profiles: ["dev"]
+    restart: unless-stopped
+    command: ["sh", "/etc/redis/start.sh", "--appendonly", "yes"]
+    volumes:
+      - redis_dev_data:/data
       - ./docker/redis/encurtador.lua:/etc/redis/encurtador.lua:ro
       - ./docker/redis/start.sh:/etc/redis/start.sh:ro
     networks:
@@ -313,5 +359,7 @@ networks:
 
 volumes:
   mysql_data:
+  mysql_dev_data:
   redis_data:
+  redis_dev_data:
   storage_data:

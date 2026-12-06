@@ -281,8 +281,8 @@ A tabela `clicks` é a fonte de verdade. Redis pode ser usado como cache de leit
 ### Arquivos do Docker Compose
 
 - `docker-compose.yml`: arquivo principal, com os profiles `dev`, `prod` e `test`.
-- `dev`: aplicação, Nginx em `localhost:8080`, workers, scheduler, MySQL, Redis e Mailpit com bind mounts para desenvolvimento.
-- `prod`: topologia sem portas públicas, preparada para o Coolify. A entrada é o serviço `web`.
+- `dev`: aplicação, Nginx em `localhost:8080`, workers, scheduler, `db-dev`, `redis-dev` e Mailpit com bind mounts para desenvolvimento.
+- `prod`: topologia sem portas públicas, com `db` e `redis`, preparada para o Coolify. A entrada é o serviço `web`.
 - `test`: serviço de testes, MySQL efémero e Mailpit.
 - `compose.yaml`: configuração legada do Laravel Sail, mantida apenas como referência. O ambiente recomendado é o profile `dev`.
 - O proxy do Coolify configura a entrada pública e encaminha o tráfego para `web:80`.
@@ -302,8 +302,11 @@ A tabela `clicks` é a fonte de verdade. Redis pode ser usado como cache de leit
       name: encurta-link-network
   ```
 - No Coolify, crie a rede no servidor antes do primeiro deploy e defina `COMPOSE_PROFILES=prod`, ou configure-a como recurso externo do projeto.
-- MySQL e Redis usam volumes nomeados, respectivamente `mysql_data` e `redis_data`.
-- `db-test` usa `tmpfs` e não compartilha o volume do MySQL de produção: o banco de testes é recriado a cada execução.
+- MySQL e Redis usam volumes separados por ambiente:
+  - produção: `mysql_data` e `redis_data`;
+  - desenvolvimento: `mysql_dev_data` e `redis_dev_data`;
+  - testes: `db-test` usa `tmpfs`, sem volume persistente.
+- `dev` e `prod` não partilham o mesmo servidor MySQL nem o mesmo Redis. O `app-dev` liga a `db-dev` e `redis-dev`; o `app` de produção liga a `db` e `redis`.
 - O volume `storage_data` preserva `storage/`, incluindo `storage/framework/sessions/`, entre reinícios dos containers.
 - `db` e `redis` possuem healthchecks e os serviços dependentes aguardam `service_healthy`.
 - `app`, `queue`, `scheduler`, `db` e `redis` permanecem internos e não publicam portas.
@@ -466,13 +469,13 @@ Copie `.env.example` para `.env` e configure, no mínimo:
 APP_NAME=EncurtaLink
 APP_ENV=local
 APP_DEBUG=true
-APP_URL=http://localhost
+APP_URL=http://localhost:8080
 APP_KEY=
 LOG_CHANNEL=stack
 LOG_LEVEL=debug
 
 DB_CONNECTION=mysql
-DB_HOST=mysql
+DB_HOST=db
 DB_PORT=3306
 DB_DATABASE=encurta_link
 DB_USERNAME=app
@@ -490,7 +493,7 @@ LINK_STREAM_MAX_RECORDS=200
 LINK_STREAM_CONSUME_INTERVAL_MINUTES=1
 ```
 
-O `docker-compose.yml` de produção sobrepõe os hosts de infraestrutura para `DB_HOST=db` e `REDIS_HOST=redis` durante o deploy. Nunca versionar `.env` ou inserir credenciais reais no repositório.
+Os profiles do Compose sobrepõem os hosts de infraestrutura: `dev` usa `DB_HOST=db-dev` e `REDIS_HOST=redis-dev`; `prod` usa `DB_HOST=db` e `REDIS_HOST=redis`. Nunca versionar `.env` ou inserir credenciais reais no repositório.
 
 ## Testes e qualidade
 
