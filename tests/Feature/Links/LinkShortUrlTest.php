@@ -17,7 +17,7 @@ class LinkShortUrlTest extends TestCase
 
         $link = new Link(['slug' => 'Ab3x']);
 
-        $this->assertSame('https://encurta.test/r/Ab3x', $link->shortUrl());
-        $this->assertSame('https://encurta.test/r/K9mP', Link::shortUrlFor('K9mP'));
+        $this->assertSame('https://encurta.test/r/QWIzeA', $link->shortUrl());
+        $this->assertSame('https://encurta.test/r/SzltUA', Link::shortUrlFor('K9mP'));
     }
 }

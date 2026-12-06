@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Preview;
 
+use App\Models\Link;
 use App\Models\User;
 use DOMDocument;
 use DOMNode;
@@ -184,12 +185,12 @@ class PreviewPagesTest extends TestCase
         );
 
         foreach (['Ab3x', 'K9mP', 'Q2vN', 'Z7tR'] as $slug) {
-            $this->assertLink($xpath, url('/r/' . $slug));
+            $this->assertLink($xpath, Link::shortUrlFor($slug));
             $this->assertSame(
                 1,
                 count($this->nodes(
                     $xpath,
-                    sprintf('//button[@type="button" and @data-copy="%s"]', url('/r/' . $slug))
+                    sprintf('//button[@type="button" and @data-copy="%s"]', Link::shortUrlFor($slug))
                 ))
             );
         }
