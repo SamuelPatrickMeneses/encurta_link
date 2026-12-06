@@ -280,18 +280,18 @@ A tabela `clicks` é a fonte de verdade. Redis pode ser usado como cache de leit
 
 ### Arquivos do Docker Compose
 
-- `compose.yaml`: ambiente local baseado no Laravel Sail, com Nginx, MySQL, Redis, Mailpit e Selenium.
-- `docker-compose.yml`: topologia de produção consumida pelo Coolify, com aplicação PHP-FPM, Nginx, workers, scheduler, MySQL e Redis.
-- O profile `mailpit` do `docker-compose.yml` adiciona um servidor local de e-mail para desenvolvimento, sem iniciá-lo na topologia de produção.
-- O `docker-compose.yml` também declara `test`, `db-test` e `mailpit` no profile `test`, usados para executar a suíte e testar e-mails localmente.
-- Nenhum serviço da topologia de produção publica portas. O Mailpit, no profile local, publica SMTP e interface apenas em `127.0.0.1`.
+- `docker-compose.yml`: arquivo principal, com os profiles `dev`, `prod` e `test`.
+- `dev`: aplicação, Nginx em `localhost:8080`, workers, scheduler, MySQL, Redis e Mailpit com bind mounts para desenvolvimento.
+- `prod`: topologia sem portas públicas, preparada para o Coolify. A entrada é o serviço `web`.
+- `test`: serviço de testes, MySQL efémero e Mailpit.
+- `compose.yaml`: configuração legada do Laravel Sail, mantida apenas como referência. O ambiente recomendado é o profile `dev`.
 - O proxy do Coolify configura a entrada pública e encaminha o tráfego para `web:80`.
 
 ### Rede, volumes e saúde dos serviços
 
-- A rede `encurta-link-network` é externa e partilhada. Ela precisa existir antes de subir o `docker-compose.yml`:
+- A rede `encurta-link-network` é externa e partilhada. Ela precisa existir antes de subir qualquer profile:
   ```bash
-  docker network create encurta-link-network
+  docker network create encurta-link-network || true
   ```
 - Como a rede é externa, `docker compose down` não a remove. Isso permite criar o Mailpit noutro projeto Compose e ligá-lo à mesma rede.
 - Um projeto Compose separado pode entrar na rede com:
@@ -301,7 +301,7 @@ A tabela `clicks` é a fonte de verdade. Redis pode ser usado como cache de leit
       external: true
       name: encurta-link-network
   ```
-- No Coolify, crie a rede no servidor antes do primeiro deploy ou configure-a como recurso externo do projeto.
+- No Coolify, crie a rede no servidor antes do primeiro deploy e defina `COMPOSE_PROFILES=prod`, ou configure-a como recurso externo do projeto.
 - MySQL e Redis usam volumes nomeados, respectivamente `mysql_data` e `redis_data`.
 - `db-test` usa `tmpfs` e não compartilha o volume do MySQL de produção: o banco de testes é recriado a cada execução.
 - O volume `storage_data` preserva `storage/`, incluindo `storage/framework/sessions/`, entre reinícios dos containers.
@@ -318,17 +318,18 @@ Substitua `<URL_DO_REPOSITORIO>` pela URL do repositório antes de executar:
 git clone <URL_DO_REPOSITORIO> encurta-link
 cd encurta-link
 cp .env.example .env
-docker compose -f compose.yaml up -d --build
-docker compose -f compose.yaml exec laravel.test composer install
-docker compose -f compose.yaml exec laravel.test php artisan key:generate
-docker compose -f compose.yaml exec laravel.test php artisan migrate --seed
-docker compose -f compose.yaml exec laravel.test php artisan storage:link
+docker network create encurta-link-network || true
+docker compose -f docker-compose.yml --profile dev up -d --build
+docker compose -f docker-compose.yml --profile dev exec app-dev php artisan key:generate
+docker compose -f docker-compose.yml --profile dev exec app-dev php artisan migrate --seed
 ```
 
-O `compose.yaml` é o arquivo local do Sail. Para executar comandos no container da aplicação:
+A aplicação fica em `http://localhost:8080` e o Mailpit em `http://localhost:8025`.
+
+Para executar comandos no container da aplicação de desenvolvimento:
 
 ```bash
-docker compose -f compose.yaml exec laravel.test php artisan about
+docker compose -f docker-compose.yml --profile dev exec app-dev php artisan about
 ```
 
 ### Usuários de teste
@@ -336,16 +337,11 @@ docker compose -f compose.yaml exec laravel.test php artisan about
 O seeder `TestUsersSeeder` cria contas locais com senha conhecida. Ele é executado por `php artisan migrate --seed` em `local`/`testing`, mas também pode ser chamado isoladamente:
 
 ```bash
-docker compose -f compose.yaml exec laravel.test \
+docker compose -f docker-compose.yml --profile dev exec app-dev \
   php artisan db:seed --class=TestUsersSeeder
 ```
 
-Na topologia de produção usada neste ambiente:
-
-```bash
-docker compose -f docker-compose.yml exec app \
-  php artisan db:seed --class=TestUsersSeeder --force
-```
+O próprio seeder recusa correr fora de `local`/`testing`, mesmo que seja chamado diretamente com `--force`.
 
 | E-mail | Senha | Nome |
 |---|---|---|
@@ -359,19 +355,19 @@ As contas são apenas para desenvolvimento e não devem ser criadas em produçã
 
 O Mailpit captura os e-mails enviados pela aplicação e expõe uma interface web para inspeção. O SMTP não envia mensagens para destinatários reais.
 
-No ambiente local baseado em `compose.yaml`, o serviço já está declarado:
+O profile `dev` sobe o Mailpit automaticamente:
 
 ```bash
-docker compose -f compose.yaml up -d mailpit
+docker compose -f docker-compose.yml --profile dev up -d
 ```
 
-Na stack baseada em `docker-compose.yml`, ative o profile `mailpit`:
+Para subir apenas o Mailpit:
 
 ```bash
-docker compose -f docker-compose.yml --profile mailpit up -d mailpit
+docker compose -f docker-compose.yml --profile dev up -d mailpit
 ```
 
-O profile mantém o serviço fora da topologia de produção: sem `--profile mailpit` ou `--profile test`, o Mailpit não é iniciado. O profile `test` também o inclui para facilitar os testes manuais de recuperação de senha.
+O serviço também pode ser ativado isoladamente com `--profile mailpit` e faz parte do profile `test`.
 
 Como `encurta-link-network` é externa, o Mailpit também pode ser criado noutro projeto Compose. Basta ligar o serviço à rede `encurta-link-network`; a aplicação continua a resolvê-lo por `MAIL_HOST=mailpit`.
 
@@ -390,16 +386,16 @@ Para testar a recuperação de senha, abra `/forgot-password`, informe o e-mail 
 Para parar apenas o Mailpit:
 
 ```bash
-docker compose -f docker-compose.yml --profile mailpit stop mailpit
+docker compose -f docker-compose.yml --profile dev stop mailpit
 ```
 
 > O Mailpit é somente para desenvolvimento. Em produção, configure um provedor SMTP real ou um serviço transacional e mantenha essas variáveis fora do repositório.
 
 ### Problemas comuns
 
-**O Compose escolheu o arquivo errado.** Como existem `compose.yaml` e `docker-compose.yml`, indique sempre o arquivo com `-f`. Use `compose.yaml` no ambiente local e `docker-compose.yml` na topologia de produção. Não existe um profile `prod`; o profile `test` agrupa a suíte de testes e o Mailpit local.
+**O Compose escolheu o arquivo errado.** O arquivo canónico é `docker-compose.yml`; indique-o sempre com `-f`. Os ambientes são `--profile dev`, `--profile prod` e `--profile test`. O `compose.yaml` é a configuração legada do Sail e não é necessária para o ambiente atual.
 
-**`groupadd: invalid group ID` durante o build do Sail.** O `.env` não tem `WWWUSER`/`WWWGROUP`. Adicione os IDs do utilizador do host:
+**`groupadd: invalid group ID` durante o build do Sail.** Este erro só afeta o `compose.yaml` legado. Se ainda o usar, adicione os IDs do utilizador do host:
 
 ```bash
 echo "WWWUSER=$(id -u)" >> .env
@@ -409,33 +405,29 @@ docker compose -f compose.yaml up -d --build
 
 O `compose.yaml` usa `1000` como fallback, mas os IDs reais do host evitam problemas de permissão nos arquivos montados.
 
-**CSS retorna 404 em `/build/assets/...`.** O HTML é gerado pelo container `app`, mas os ficheiros estáticos são servidos pelo `web`. Se apenas `app` for reconstruído, o `web` continua com o manifest e os assets antigos. Reconstrua os dois:
+**CSS retorna 404 em `/build/assets/...`.** O HTML é gerado pelo container `app-dev`/`app` e os assets são servidos pelo `web-dev`/`web`. Reconstrua os dois:
 
 ```bash
-docker compose -f docker-compose.yml build app web
-docker compose -f docker-compose.yml up -d app web
+docker compose -f docker-compose.yml --profile dev build app-dev web-dev
+docker compose -f docker-compose.yml --profile dev up -d app-dev web-dev
 ```
 
-Para desenvolvimento do frontend com Vite:
+Para a topologia de produção:
 
 ```bash
-docker compose -f compose.yaml exec laravel.test npm run dev
+docker compose -f docker-compose.yml --profile prod build app web
+docker compose -f docker-compose.yml --profile prod up -d app web
 ```
 
-Acesse a aplicação em `http://localhost` ou na URL configurada em `APP_URL`. O Vite fica disponível na porta `5173` durante o desenvolvimento.
+As imagens de desenvolvimento usam o build de assets produzido pelo estágio `frontend` do Dockerfile. Depois de alterar CSS, JavaScript ou dependências do frontend, reconstrua `app-dev` e `web-dev`.
+
+Acesse a aplicação em `http://localhost:8080`.
 
 Para acompanhar os logs ou parar o ambiente local:
 
 ```bash
-docker compose -f compose.yaml logs -f laravel.test
-docker compose -f compose.yaml down
-```
-
-Se alterar dependências do frontend, reinstale os pacotes e reconstrua o bundle:
-
-```bash
-docker compose -f compose.yaml exec laravel.test npm ci
-docker compose -f compose.yaml exec laravel.test npm run build
+docker compose -f docker-compose.yml --profile dev logs -f app-dev
+docker compose -f docker-compose.yml --profile dev down
 ```
 
 A Redis Function `gerar_slug` é carregada pelo contentor do Redis, no arranque,
@@ -455,8 +447,8 @@ resolve esse caso e o do volume novo, que não tem AOF de onde restaurar.
 Para confirmar o que está a correr:
 
 ```bash
-docker compose -f compose.yaml exec -T redis redis-cli FUNCTION LIST
-docker compose -f compose.yaml logs redis | grep encurta
+docker compose -f docker-compose.yml exec -T redis redis-cli FUNCTION LIST
+docker compose -f docker-compose.yml logs redis | grep encurta
 ```
 
 `App\Services\LinkService` não carrega a biblioteca. Se a função não estiver
@@ -514,25 +506,22 @@ O Pint **não** é usado. O preset `laravel` dele e o PSR-12 discordam sobre o e
 
 ### Comandos
 
-Directamente no contentor da aplicação:
+Directamente no contentor da aplicação de desenvolvimento:
 
 ```bash
-docker compose -f compose.yaml exec laravel.test vendor/bin/phpunit
-docker compose -f compose.yaml exec laravel.test vendor/bin/phpstan analyse
-docker compose -f compose.yaml exec laravel.test vendor/bin/phpcs
-docker compose -f compose.yaml exec laravel.test vendor/bin/phpcbf    # corrige o que o phpcs apanhar
+docker compose -f docker-compose.yml --profile dev exec app-dev vendor/bin/phpunit
+docker compose -f docker-compose.yml --profile dev exec app-dev vendor/bin/phpstan analyse
+docker compose -f docker-compose.yml --profile dev exec app-dev vendor/bin/phpcs
+docker compose -f docker-compose.yml --profile dev exec app-dev vendor/bin/phpcbf    # corrige o que o phpcs apanhar
 ```
 
-Através do Sail, que encaminha para o mesmo contentor:
+O uso do Sail através de `compose.yaml` é legado. O ambiente recomendado usa `docker-compose.yml --profile dev`.
+
+Depois de mexer no `composer.json`, reconstrua as imagens de desenvolvimento:
 
 ```bash
-sail composer test          # ou: sail phpunit
-sail composer analyse       # ou: sail bin phpstan
-sail composer lint          # ou: sail bin phpcs
-sail composer lint:fix      # ou: sail bin phpcbf
+docker compose -f docker-compose.yml --profile dev build app-dev web-dev queue-dev scheduler-dev
 ```
-
-Depois de mexer no `composer.json`, a imagem de desenvolvimento tem de ser reconstruída para que os binários novos existam lá dentro.
 
 #### Execução isolada em container
 
@@ -543,27 +532,27 @@ O teste `PasswordResetMailpitTest` envia um e-mail real para o Mailpit, consulta
 Para correr a suíte completa:
 
 ```bash
-docker compose -f docker-compose.yml run --rm test vendor/bin/phpunit
+docker compose -f docker-compose.yml --profile test run --rm test vendor/bin/phpunit
 ```
 
 O primeiro `run` constrói a imagem `encurta-link-test` se ela ainda não existir. Para forçar o build:
 
 ```bash
-docker compose -f docker-compose.yml build test
+docker compose -f docker-compose.yml --profile test build test
 ```
 
 Para executar apenas um ficheiro de testes, acrescente o caminho ao final:
 
 ```bash
-docker compose -f docker-compose.yml run --rm test \
+docker compose -f docker-compose.yml --profile test run --rm test \
   vendor/bin/phpunit tests/Feature/Preview/PreviewPagesTest.php
 ```
 
 O estilo e a análise estática não precisam dos serviços:
 
 ```bash
-docker compose -f docker-compose.yml run --rm --no-deps test vendor/bin/phpcs
-docker compose -f docker-compose.yml run --rm --no-deps test \
+docker compose -f docker-compose.yml --profile test run --rm --no-deps test vendor/bin/phpcs
+docker compose -f docker-compose.yml --profile test run --rm --no-deps test \
   vendor/bin/phpstan analyse --no-progress
 ```
 
@@ -610,16 +599,17 @@ O restante da suíte deve cobrir, no mínimo:
 ## Deploy no Coolify
 
 1. Conectar o repositório GitHub ao recurso da aplicação.
-2. Selecionar Docker Compose como build pack; o Coolify usa automaticamente `docker-compose.yml` como arquivo de produção.
-3. Configurar as variáveis de `APP_*`, `DB_*` e `REDIS_*`.
-4. Definir `APP_ENV=production`, `APP_DEBUG=false` e `APP_URL` com HTTPS.
-5. Configurar o proxy do Coolify para encaminhar tráfego ao serviço `web` na porta interna 80; manter `app`, `queue`, `scheduler`, `db` e `redis` internos. O Compose de produção não declara `ports` nem `expose`.
-6. Manter o build de frontend no estágio `frontend` do `Dockerfile` (`npm ci` + `npm run build`). O serviço `web` usa o estágio `web`, que copia `public` e `public/build` para a imagem do Nginx; não é necessário instalar Node ou npm no container web.
-7. Executar `docker compose -f docker-compose.yml run --rm app php artisan migrate --force` em uma etapa de release.
-8. Confirmar que o serviço `redis` arranca com a biblioteca carregada, procurando `gerar_slug' registada e pronta` no log. Não há passo de release para a carregar: `docker/redis/start.sh` faz-o em cada arranque, e o contentor não fica saudável se a carga falhar.
-9. Configurar o domínio e o certificado TLS gerenciado pelo proxy.
-10. Agendar backup do volume `mysql_data`.
-11. Confirmar que as portas 3306 e 6379 não estão publicadas externamente.
+2. Selecionar Docker Compose como build pack e definir `COMPOSE_PROFILES=prod`.
+3. Criar a rede externa no servidor: `docker network create encurta-link-network || true`.
+4. Configurar as variáveis de `APP_*`, `DB_*` e `REDIS_*`.
+5. Definir `APP_ENV=production`, `APP_DEBUG=false` e `APP_URL` com HTTPS.
+6. Configurar o proxy do Coolify para encaminhar tráfego ao serviço `web` na porta interna 80; manter `app`, `queue`, `scheduler`, `db` e `redis` internos. O profile `prod` não declara `ports` públicos.
+7. Manter o build de frontend no estágio `frontend` do `Dockerfile` (`npm ci` + `npm run build`). O serviço `web` usa o estágio `web`, que copia `public` e `public/build` para a imagem do Nginx; não é necessário instalar Node ou npm no container web.
+8. Executar `docker compose -f docker-compose.yml --profile prod run --rm app php artisan migrate --force` em uma etapa de release.
+9. Confirmar que o serviço `redis` arranca com a biblioteca carregada, procurando `gerar_slug' registada e pronta` no log. Não há passo de release para a carregar: `docker/redis/start.sh` faz-o em cada arranque, e o contentor não fica saudável se a carga falhar.
+10. Configurar o domínio e o certificado TLS gerenciado pelo proxy.
+11. Agendar backup do volume `mysql_data`.
+12. Confirmar que as portas 3306 e 6379 não estão publicadas externamente.
 
 O build de produção executa `npm run build` durante a construção da imagem. O serviço `queue` executa `php artisan queue:work` e o serviço `scheduler` executa `php artisan schedule:work`, que dispara `links:consume --once` a cada `LINK_STREAM_CONSUME_INTERVAL_MINUTES` minutos (1–59).
 

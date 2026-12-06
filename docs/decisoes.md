@@ -192,6 +192,13 @@ o PHPUnit só arranca depois de o MySQL e o Redis estarem prontos; é a mesma es
 que o `--wait` dava, mas expressa na topologia e reutilizável por qualquer comando
 `docker compose run`.
 
+**O ambiente local usa o profile `dev` do `docker-compose.yml`.** `app-dev` e
+`web-dev` montam o código da aplicação e publicam `http://localhost:8080`; o
+Mailpit acompanha o profile para testar recuperação de senha. `queue-dev` e
+`scheduler-dev` completam a topologia. A produção fica isolada no profile `prod`,
+sem portas públicas, para ser portada para o Coolify com `COMPOSE_PROFILES=prod`.
+O `compose.yaml` do Sail fica apenas como referência legada.
+
 ## Testes que protegem contra regressões
 
 Alguns testes existem por causa de bugs que já existiram. O nome do teste não
