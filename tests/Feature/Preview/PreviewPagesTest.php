@@ -202,6 +202,20 @@ class PreviewPagesTest extends TestCase
             ))
         );
 
+        $this->assertSame(1, count($this->nodes($xpath, '//dialog[@id="create-link-modal"]')));
+        $this->assertSame(1, count($this->nodes($xpath, '//button[@data-open-create-link]')));
+        $this->assertSame(
+            1,
+            count($this->nodes(
+                $xpath,
+                sprintf(
+                    '//form[@id="create-link-form" and @method="POST" and @action="%s" and @hx-post="%s"]',
+                    route('links.store'),
+                    route('links.store'),
+                )
+            ))
+        );
+
         $response->assertDontSee('encurta.link/');
 
         $this->assertLink($xpath, route('home'));
