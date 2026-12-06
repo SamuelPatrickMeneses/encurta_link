@@ -167,12 +167,16 @@ GitHub Actions não permite montar volumes em contentores de serviço.
 
 ## URLs curtas
 
-**A URL pública é montada com `url('/r/'.$slug)`, nunca com um domínio fixo.**
-`Link::shortUrlFor()` e `Link::shortUrl()` são o único ponto onde o formato
-`/r/{slug}` é concatenado. O helper `url()` usa o domínio do pedido actual em
-HTTP e `APP_URL` fora de um pedido, pelo que o mesmo código serve para
-`localhost`, para o encaminhamento local e para o domínio público. Trocar o
-formato da rota obriga a mudar um método, não as views.
+**A URL pública usa base64url sobre o slug canónico, nunca um domínio fixo.**
+`Link::shortUrlFor()` e `Link::shortUrl()` continuam a ser o único ponto onde o
+formato público é montado: o slug interno em base 62 é convertido por
+`PublicSlug::encode()` para base64url sem padding, e `RedirectController` faz o
+inverso com `PublicSlug::resolve()`. O MySQL, a cache e o stream continuam a usar
+o slug canónico em base 62. Isto é ofuscação, não segurança: base64 é reversível.
+Links antigos sem base64 continuam a ser aceites como fallback. O helper `url()`
+usa o domínio do pedido actual em HTTP e `APP_URL` fora de um pedido, pelo que o
+mesmo código serve para `localhost`, para o encaminhamento local e para o domínio
+público.
 
 **O domínio de produção não entra no código nem nos seeders.** O dashboard de
 prévia mostra a URL completa porque o contrato público é copiável; em

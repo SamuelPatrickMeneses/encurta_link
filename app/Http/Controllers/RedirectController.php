@@ -8,6 +8,7 @@ use App\Exceptions\LinkExpired;
 use App\Exceptions\LinkNotFound;
 use App\Models\Link;
 use App\Services\LinkService;
+use App\Support\PublicSlug;
 use Illuminate\Http\RedirectResponse;
 
 final class RedirectController extends Controller
@@ -18,8 +19,14 @@ final class RedirectController extends Controller
 
     public function __invoke(string $slug): RedirectResponse
     {
+        $canonicalSlug = PublicSlug::resolve($slug);
+
+        if ($canonicalSlug === null) {
+            abort(404);
+        }
+
         try {
-            $link = $this->links->findBySlug($slug);
+            $link = $this->links->findBySlug($canonicalSlug);
         } catch (LinkNotFound) {
             abort(404);
         } catch (LinkExpired) {

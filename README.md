@@ -187,6 +187,8 @@ DELETE /links/{id}
 
 Slugs são sequenciais em base 62 sobre `[0-9A-Za-z]`, com 4 a 10 caracteres, e sensíveis à caixa: `Ab3` e `ab3` são slugs distintos.
 
+O slug interno não aparece diretamente na URL pública. `/r/{slug}` usa a versão **base64url sem padding** do slug canónico, produzida por `PublicSlug::encode()` e revertida no `RedirectController`. Exemplo: o slug `Ab3x` aparece como `/r/QWIzeA`. Os slugs antigos em base 62 continuam aceites como fallback. Base64 é ofuscação, não segurança: o valor é reversível.
+
 ## Regras de domínio
 
 - A criação, edição e remoção exigem usuário autenticado.

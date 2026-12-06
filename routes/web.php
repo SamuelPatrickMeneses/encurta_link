@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'home')->name('home');
 
 Route::get('/r/{slug}', RedirectController::class)
-    ->where('slug', '[0-9A-Za-z]{4,10}')
+    ->where('slug', '[0-9A-Za-z_-]{4,20}')
     ->name('links.redirect');
 
 Route::middleware('guest')->group(function () {

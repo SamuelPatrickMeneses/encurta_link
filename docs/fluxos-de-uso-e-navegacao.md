@@ -360,6 +360,7 @@ flowchart TD
 - **Acesso negado a recurso de outro usuário:** `403`, sem confirmar a existência do link.
 - **Erro inesperado:** `500` com saída para a home.
 - **Estado atual:** ✅ `/r/{slug}` implementado com cache, stream pendente e fallback MySQL; o registo de cliques continua pendente.
+- **Formato público:** o `{slug}` da URL é base64url sem padding do slug canónico. Os slugs antigos em base 62 continuam aceites como fallback.
 
 ## 4. Matriz de navegação alvo
 
