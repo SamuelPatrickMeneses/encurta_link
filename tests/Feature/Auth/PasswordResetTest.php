@@ -106,6 +106,45 @@ class PasswordResetTest extends TestCase
         $this->assertFalse(Hash::check('NovaSenha123', $user->password));
     }
 
+    public function testTokenDeRedefinicaoNaoPodeSerReutilizado(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'admin@encurta.test',
+            'password' => 'SenhaAntiga1',
+        ]);
+
+        $token = Password::createToken($user);
+
+        $this->post(route('password.store'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'NovaSenha123',
+            'password_confirmation' => 'NovaSenha123',
+        ])->assertRedirect(route('login'));
+
+        $user->refresh();
+
+        $this->assertTrue(Hash::check('NovaSenha123', $user->password));
+
+        $resetUrl = route('password.reset', ['token' => $token, 'email' => $user->email]);
+
+        $reuseResponse = $this->from($resetUrl)->post(route('password.store'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'OutraSenha123',
+            'password_confirmation' => 'OutraSenha123',
+        ]);
+
+        $reuseResponse
+            ->assertRedirect($resetUrl)
+            ->assertSessionHasErrors('email');
+
+        $user->refresh();
+
+        $this->assertTrue(Hash::check('NovaSenha123', $user->password));
+        $this->assertFalse(Hash::check('OutraSenha123', $user->password));
+    }
+
     public function testRedefinicaoExigeConfirmacaoDeSenha(): void
     {
         $user = User::factory()->create([
