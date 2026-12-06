@@ -195,9 +195,12 @@ que o `--wait` dava, mas expressa na topologia e reutilizável por qualquer coma
 **O ambiente local usa o profile `dev` do `docker-compose.yml`.** `app-dev` e
 `web-dev` montam o código da aplicação e publicam `http://localhost:8080`; o
 Mailpit acompanha o profile para testar recuperação de senha. `queue-dev` e
-`scheduler-dev` completam a topologia. A produção fica isolada no profile `prod`,
-sem portas públicas, para ser portada para o Coolify com `COMPOSE_PROFILES=prod`.
-O `compose.yaml` do Sail fica apenas como referência legada.
+`scheduler-dev` completam a topologia. O desenvolvimento usa `db-dev` e
+`redis-dev`, com volumes próprios (`mysql_dev_data` e `redis_dev_data`), para
+não tocar nos dados de `db`/`redis` do profile `prod`. A produção fica isolada no
+profile `prod`, sem portas públicas, para ser portada para o Coolify com
+`COMPOSE_PROFILES=prod`. O `compose.yaml` do Sail fica apenas como referência
+legada.
 
 ## Testes que protegem contra regressões
 
