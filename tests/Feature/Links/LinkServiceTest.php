@@ -10,6 +10,7 @@ use App\Exceptions\LinkNotFound;
 use App\Models\Link;
 use App\Models\User;
 use App\Services\LinkService;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -110,7 +111,7 @@ class LinkServiceTest extends TestCase
         $this->assertCount(2, $service->listForUser(7, null, 2)->items());
     }
 
-    public function testApagarRemoveOLinhaEOCache(): void
+    public function testApagarRemoveOLinhaEDeixaTombstoneNaCache(): void
     {
         $link = $this->link('sai11', 'https://sai.pt', 7);
 
@@ -121,7 +122,74 @@ class LinkServiceTest extends TestCase
         app(LinkService::class)->delete($link->id);
 
         $this->assertNull(Link::query()->find($link->id));
-        $this->assertNull(Redis::get('link:sai11'));
+        $this->assertNotNull(Link::withTrashed()->find($link->id));
+
+        $bruto = Redis::get('link:sai11');
+
+        $this->assertIsString($bruto);
+        $this->assertSame(['deleted' => true], json_decode($bruto, true));
+    }
+
+    public function testApagarRemoveAsEntradasPendentesDoStream(): void
+    {
+        $link = $this->link('sai12', 'https://sai.pt', 7);
+
+        $this->addStreamEntry('sai12', 'https://sai.pt');
+        $this->addStreamEntry('mant2', 'https://mantem.pt');
+
+        app(LinkService::class)->delete($link->id);
+
+        $entradas = Redis::xrange('encurtador:fila', '-', '+');
+
+        $this->assertIsArray($entradas);
+        $this->assertCount(1, $entradas);
+
+        $campos = reset($entradas);
+
+        $this->assertIsArray($campos);
+        $this->assertSame('mant2', $campos['slug'] ?? null);
+    }
+
+    public function testSlugApagadoComTombstoneNaoCaiNoStream(): void
+    {
+        $link = $this->link('sai13', 'https://sai.pt', 7);
+
+        $this->addStreamEntry('sai13', 'https://stream.pt');
+
+        app(LinkService::class)->delete($link->id);
+
+        // Repõe a entrada no stream para simular uma remoção que não chegou a
+        // acontecer. O tombstone tem de continuar a mandar.
+        $this->addStreamEntry('sai13', 'https://stream.pt');
+
+        $this->expectException(LinkNotFound::class);
+
+        app(LinkService::class)->findBySlug('sai13');
+    }
+
+    public function testEscritaDeCacheNaoSobrepoeTombstone(): void
+    {
+        $link = $this->link('corri', 'https://corrida.pt', 7);
+
+        DB::listen(function (QueryExecuted $query): void {
+            if (str_contains($query->sql, 'select * from `links`')) {
+                Redis::setex('link:corri', 60, (string) json_encode(['deleted' => true]));
+            }
+        });
+
+        $resolved = app(LinkService::class)->findBySlug('corri');
+
+        $this->assertInstanceOf(Link::class, $resolved);
+        $this->assertSame($link->id, $resolved->id);
+
+        $bruto = Redis::get('link:corri');
+
+        $this->assertIsString($bruto);
+        $this->assertSame(
+            ['deleted' => true],
+            json_decode($bruto, true),
+            'A escrita com NX não pode substituir o tombstone.',
+        );
     }
 
     public function testApagarDesconhecidoLancaLinkNotFound(): void

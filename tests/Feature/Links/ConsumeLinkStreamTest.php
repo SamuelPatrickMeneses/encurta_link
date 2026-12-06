@@ -119,6 +119,34 @@ class ConsumeLinkStreamTest extends TestCase
         $this->assertSame(0, $pending[0] ?? null);
     }
 
+    public function testConsumidorNaoRessuscitaLinhaApagada(): void
+    {
+        $link = Link::query()->create([
+            'slug' => 'apag1',
+            'original_url' => 'https://apagado.pt',
+            'user_id' => null,
+            'expires_at' => null,
+        ]);
+
+        $link->delete();
+
+        $this->addStreamEntry('apag1', 'https://antigo.pt');
+
+        $this->consumeOnce();
+
+        $this->assertNull(Link::query()->where('slug', 'apag1')->first());
+
+        $apagado = Link::withTrashed()->where('slug', 'apag1')->first();
+
+        $this->assertNotNull($apagado);
+        $this->assertNotNull($apagado->deleted_at);
+        $this->assertSame(
+            'https://apagado.pt',
+            $apagado->original_url,
+            'O insertOrIgnore não pode substituir a linha apagada.',
+        );
+    }
+
     public function testStreamVazioNaoLancaErro(): void
     {
         $consumer = app(LinkStreamConsumer::class);
