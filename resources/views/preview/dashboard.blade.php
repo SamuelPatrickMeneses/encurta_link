@@ -96,7 +96,7 @@
         <dialog
             id="create-link-modal"
             data-has-errors="{{ $errors->any() ? 'true' : 'false' }}"
-            class="w-full max-w-lg rounded-2xl border border-[#404040] bg-[#141414] p-0 text-left text-white backdrop:bg-black/70"
+            class="inset-0 m-auto max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#404040] bg-[#141414] p-0 text-left text-white backdrop:bg-black/70 backdrop:backdrop-blur-sm"
         >
             <div class="p-6">
                 <div class="mb-5 flex items-start justify-between gap-4">
