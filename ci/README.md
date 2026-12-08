@@ -105,16 +105,17 @@ para `docker-compose.yml`.
 ### Build command
 
 ```bash
-docker compose --env-file .env --profile prod build
+docker compose -f docker-compose.yml --env-file .env --profile prod build
 ```
 
 ### Start command
 
 ```bash
-docker compose --env-file .env --profile prod up -d --remove-orphans
+docker compose -f docker-compose.yml --env-file .env --profile prod up -d --remove-orphans
 ```
 
-O Coolify injeta o `-f` e o diretório do projeto; não repetir.
+O projeto contém também `compose.yaml` (Laravel Sail). O `-f` explícito evita
+que o Docker Compose escolha esse ficheiro em vez de `docker-compose.yml`.
 
 ### Domínio
 

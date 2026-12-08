@@ -63,7 +63,7 @@ build:
   stage: build
   script:
     - docker network create "$DEV_NETWORK" || true
-    - docker compose -p "$COMPOSE_PROJECT_NAME" --profile prod build app web
+    - docker compose -f docker-compose.yml -p "$COMPOSE_PROJECT_NAME" --profile prod build app web
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH'
