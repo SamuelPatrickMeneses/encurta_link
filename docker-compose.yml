@@ -157,7 +157,7 @@ services:
     depends_on: *dev-dependencies
     healthcheck: *app-healthcheck
     networks:
-      - encurta-link-network
+      - encurta-link-dev
 
   queue-dev:
     build: *app-build
@@ -171,7 +171,7 @@ services:
     volumes: *dev-volumes
     depends_on: *dev-dependencies
     networks:
-      - encurta-link-network
+      - encurta-link-dev
 
   scheduler-dev:
     build: *app-build
@@ -185,7 +185,7 @@ services:
     volumes: *dev-volumes
     depends_on: *dev-dependencies
     networks:
-      - encurta-link-network
+      - encurta-link-dev
 
   web-dev:
     build:
@@ -205,7 +205,7 @@ services:
         condition: service_healthy
     healthcheck: *web-healthcheck
     networks:
-      - encurta-link-network
+      - encurta-link-dev
 
   test:
     build:
@@ -236,7 +236,7 @@ services:
       mailpit:
         condition: service_healthy
     networks:
-      - encurta-link-network
+      - encurta-link-dev
 
   db:
     image: mysql:8.4
@@ -272,7 +272,7 @@ services:
     volumes:
       - mysql_dev_data:/var/lib/mysql
     networks:
-      - encurta-link-network
+      - encurta-link-dev
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
       interval: 10s
@@ -293,7 +293,7 @@ services:
     tmpfs:
       - /var/lib/mysql
     networks:
-      - encurta-link-network
+      - encurta-link-dev
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
       interval: 5s
@@ -315,6 +315,7 @@ services:
       - ./docker/redis/start.sh:/etc/redis/start.sh:ro
     networks:
       - encurta-link-network
+      - encurta-link-dev
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -332,7 +333,7 @@ services:
       - ./docker/redis/encurtador.lua:/etc/redis/encurtador.lua:ro
       - ./docker/redis/start.sh:/etc/redis/start.sh:ro
     networks:
-      - encurta-link-network
+      - encurta-link-dev
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -350,12 +351,14 @@ services:
     environment:
       MP_MAX_MESSAGES: 5000
     networks:
-      - encurta-link-network
+      - encurta-link-dev
 
 networks:
   encurta-link-network:
+    driver: bridge
+  encurta-link-dev:
     external: true
-    name: encurta-link-network
+    name: encurta-link-dev
 
 volumes:
   mysql_data:
