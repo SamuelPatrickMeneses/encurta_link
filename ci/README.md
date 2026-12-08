@@ -1,8 +1,8 @@
 # CI/CD GitLab + Coolify
 
-Este projeto usa o modelo do laboratório `projeto_devops1`: o GitLab Runner
-executa build/testes, e o job `deploy` chama a API do Coolify. O Runner não
-precisa de falar diretamente com o Coolify.
+Este projeto inclui o próprio laboratório de CI/CD: o GitLab Runner executa
+build/testes, e o job `deploy` chama a API do Coolify. O Runner não precisa de
+falar diretamente com o Coolify.
 
 ## Pipeline
 
