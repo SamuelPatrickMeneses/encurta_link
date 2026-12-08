@@ -34,7 +34,7 @@
 #   COOLIFY_CONTAINER=coolify                Nome do container Coolify
 #   COOLIFY_PROJECT_NAME=EncurtaLink         Projeto no Coolify
 #   COOLIFY_APP_NAME=EncurtaLink             Aplicação no Coolify
-#   COOLIFY_APP_DOMAIN=https://encurta.test  Domínio público da aplicação
+#   COOLIFY_APP_DOMAIN=https://encurtalink.test  Domínio público da aplicação
 #   COOLIFY_GIT_BRANCH=main                  Branch usada pelo Coolify
 #   COOLIFY_REPOSITORY_URL=http://gitlab.test/labuser/encurta_link.git
 #   COOLIFY_SOURCE_DIR=/data/coolify/source  Compose/.env da instalação do Coolify
@@ -71,7 +71,7 @@ export LAB_PROJECT_NAME="${LAB_PROJECT_NAME:-EncurtaLink}"
 export LAB_PROJECT_PATH="${LAB_PROJECT_PATH:-encurta_link}"
 export COOLIFY_PROJECT_NAME="${COOLIFY_PROJECT_NAME:-EncurtaLink}"
 export COOLIFY_APP_NAME="${COOLIFY_APP_NAME:-EncurtaLink}"
-export COOLIFY_APP_DOMAIN="${COOLIFY_APP_DOMAIN:-https://encurta.test}"
+export COOLIFY_APP_DOMAIN="${COOLIFY_APP_DOMAIN:-https://encurtalink.test}"
 export COOLIFY_GIT_BRANCH="${COOLIFY_GIT_BRANCH:-$TARGET_BRANCH}"
 export COOLIFY_REPOSITORY_URL="${COOLIFY_REPOSITORY_URL:-http://gitlab.test/labuser/encurta_link.git}"
 

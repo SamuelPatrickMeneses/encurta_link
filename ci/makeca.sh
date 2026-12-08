@@ -12,7 +12,7 @@ PROXY_CERTS="${PROXY_DYNAMIC}/certs"
 DOMAINS=(
   gitlab.test
   coolify.test
-  encurta.test
+  encurtalink.test
   localhost
   '*.test'
 

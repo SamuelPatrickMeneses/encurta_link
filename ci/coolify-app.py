@@ -20,7 +20,7 @@ HOST = "https://coolify.test"
 PROJECT_NAME = os.getenv('COOLIFY_PROJECT_NAME', 'EncurtaLink')
 APP_NAME = os.getenv('COOLIFY_APP_NAME', 'EncurtaLink')
 ENVIRONMENT = os.getenv('COOLIFY_ENVIRONMENT', 'production')
-APP_DOMAIN = os.getenv('COOLIFY_APP_DOMAIN', 'https://encurta.test')
+APP_DOMAIN = os.getenv('COOLIFY_APP_DOMAIN', 'https://encurtalink.test')
 GIT_BRANCH = os.getenv('COOLIFY_GIT_BRANCH', 'main')
 
 def loadEnvFile(name, env_dict = None) :

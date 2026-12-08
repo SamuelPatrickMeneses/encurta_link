@@ -203,7 +203,7 @@ Este repositório é self-contained para o laboratório. Os scripts vivem em
 - `ci/coolify-local-server.sh` — servidor local e chave SSH do Coolify.
 - `ci/coolify-token.sh` — token e variáveis `COOLIFY_*` no GitLab.
 - `ci/coolify-app.py` — cria/atualiza a aplicação `EncurtaLink`.
-- `ci/makeca.sh` — certificados locais para `gitlab.test`, `coolify.test` e `encurta.test`.
+- `ci/makeca.sh` — certificados locais para `gitlab.test`, `coolify.test` e `encurtalink.test`.
 - `ci/dns-local_registre.sh` — DNS local de `*.test`.
 
 Defaults deste projeto:
@@ -213,7 +213,7 @@ LAB_PROJECT_NAME=EncurtaLink
 LAB_PROJECT_PATH=encurta_link
 COOLIFY_PROJECT_NAME=EncurtaLink
 COOLIFY_APP_NAME=EncurtaLink
-COOLIFY_APP_DOMAIN=https://encurta.test
+COOLIFY_APP_DOMAIN=https://encurtalink.test
 COOLIFY_GIT_BRANCH=main
 COOLIFY_REPOSITORY_URL=http://gitlab.test/labuser/encurta_link.git
 ```
