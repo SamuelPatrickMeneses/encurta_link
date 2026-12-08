@@ -587,6 +587,16 @@ O Runner precisa do socket Docker e do diretório de builds montado no mesmo
 caminho no host e no container. As variáveis `COOLIFY_*` ficam no GitLab; os
 segredos de runtime do Laravel ficam no Coolify.
 
+O laboratório local é self-contained neste repositório:
+
+```bash
+./lab-up.sh
+./lab-up.sh --push
+./lab-up.sh --trigger-pipeline
+```
+
+Os scripts, defaults e troubleshooting estão em [`ci/README.md`](ci/README.md).
+
 O workflow `.github/workflows/ci.yml` continua a existir para o espelho GitHub.
 Os serviços do workflow são MySQL 8.4 e Redis 7, e não imagens genéricas:
 `links.slug` depende da collation `utf8mb4_0900_as_cs`, que não existe noutro

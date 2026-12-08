@@ -192,15 +192,50 @@ publicadas em `db`/`redis`.
 
 ## Automação do laboratório
 
-Os helpers usados para preparar o GitLab/Coolify estão no repositório de
-referência `projeto_devops1`:
+Este repositório é self-contained para o laboratório. Os scripts vivem em
+`ci/` e na raiz:
 
-- `ci/coolify-token.sh` — cria o token e registra as variáveis `COOLIFY_*` no projeto GitLab.
-- `ci/runner-setup.sh` — registra o Runner com socket Docker, rede `coolify` e builds dir.
-- `lab-up.sh` — orquestra a subida do laboratório.
+- `lab-up.sh` — orquestra rede, Coolify, certificados, GitLab, Runner, app e DNS.
+- `ci/docker-compose.yml` — GitLab CE + dnsmasq na rede `coolify`.
+- `ci/run-lab-setup.sh` / `ci/lab-setup.rb` — utilizador, projeto, PAT e runner do GitLab.
+- `ci/runner-setup.sh` — regista o container `gitlab-runner`.
+- `ci/coolify-create-admin.sh` — admin inicial do Coolify.
+- `ci/coolify-local-server.sh` — servidor local e chave SSH do Coolify.
+- `ci/coolify-token.sh` — token e variáveis `COOLIFY_*` no GitLab.
+- `ci/coolify-app.py` — cria/atualiza a aplicação `EncurtaLink`.
+- `ci/makeca.sh` — certificados locais para `gitlab.test`, `coolify.test` e `encurta.test`.
+- `ci/dns-local_registre.sh` — DNS local de `*.test`.
 
-Ao reutilizá-los, apontar `LAB_PROJECT_*`/`COOLIFY_RESOURCE_UUID` para este
-projeto e confirmar que o Compose usa `--profile prod`.
+Defaults deste projeto:
+
+```text
+LAB_PROJECT_NAME=EncurtaLink
+LAB_PROJECT_PATH=encurta_link
+COOLIFY_PROJECT_NAME=EncurtaLink
+COOLIFY_APP_NAME=EncurtaLink
+COOLIFY_APP_DOMAIN=https://encurta.test
+COOLIFY_GIT_BRANCH=main
+COOLIFY_REPOSITORY_URL=http://gitlab.test/labuser/encurta_link.git
+```
+
+Subida completa:
+
+```bash
+./lab-up.sh
+```
+
+Enviar a branch atual como `main` no GitLab e disparar a pipeline:
+
+```bash
+./lab-up.sh --push
+./lab-up.sh --trigger-pipeline
+```
+
+O `lab-up.sh` usa a branch local atual (`PUSH_BRANCH`) e publica-a na
+`TARGET_BRANCH` (por omissão `main`) do GitLab. O Coolify acompanha essa branch.
+
+Os segredos gerados ficam em `ci/secrets/`, os certificados em `ci/ca/` e os
+dados do GitLab em `ci/gitlab/`; todos são ignorados pelo git.
 
 ## GitHub Actions
 
