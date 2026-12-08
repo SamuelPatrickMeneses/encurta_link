@@ -420,7 +420,14 @@ run_push() {
   fi
 
   log "Enviando ${PUSH_BRANCH} para ${target}/${TARGET_BRANCH} (sem disparar pipeline)..."
-  if ! git push -o ci.skip "$target" "${PUSH_BRANCH}:${TARGET_BRANCH}"; then
+  local lease_args=()
+  local remote_sha=""
+  if git fetch "$target" "$TARGET_BRANCH" >/dev/null 2>&1 \
+    && remote_sha="$(git rev-parse --verify FETCH_HEAD 2>/dev/null)"; then
+    lease_args+=("--force-with-lease=${TARGET_BRANCH}:${remote_sha}")
+  fi
+
+  if ! git push "${lease_args[@]}" -o ci.skip "$target" "${PUSH_BRANCH}:${TARGET_BRANCH}"; then
     die "falha ao enviar ${PUSH_BRANCH} para ${target}/${TARGET_BRANCH}"
   fi
   ok "${PUSH_BRANCH} enviada para ${target}/${TARGET_BRANCH}."

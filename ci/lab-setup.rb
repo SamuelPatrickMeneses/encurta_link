@@ -208,7 +208,7 @@ if project.nil?
     path:                   PROJECT_PATH,
     namespace_id:           user.namespace.id,
     visibility:             PROJECT_VISIBILITY,
-    initialize_with_readme: true
+    initialize_with_readme: false
   ).execute
 
   fail_lab("falha ao criar projeto: #{project.errors.full_messages.join('; ')}") unless project.persisted?
