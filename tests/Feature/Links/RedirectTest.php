@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Seeders\DemoLinksSeeder;
 use Database\Seeders\TestUsersSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\RefreshDatabase;
 use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 

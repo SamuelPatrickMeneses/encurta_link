@@ -8,7 +8,7 @@ use App\Models\Link;
 use App\Models\User;
 use Database\Seeders\DemoLinksSeeder;
 use Database\Seeders\TestUsersSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\RefreshDatabase;
 use Tests\TestCase;
 
 class DemoLinksSeederTest extends TestCase
