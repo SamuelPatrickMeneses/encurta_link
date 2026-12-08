@@ -20,6 +20,7 @@ PROJECT_PATH       = ENV.fetch('LAB_PROJECT_PATH',   'encurta_link')
 # laboratório, então o projeto precisa ser público. Pode ser sobrescrito por
 # LAB_PROJECT_VISIBILITY quando houver autenticação configurada.
 PROJECT_VISIBILITY = ENV.fetch('LAB_PROJECT_VISIBILITY', 'public')
+PROJECT_DEFAULT_BRANCH = ENV.fetch('LAB_PROJECT_DEFAULT_BRANCH', 'main')
 
 RUNNER_DESCRIPTION = ENV.fetch('LAB_RUNNER_DESCRIPTION', 'automation-runner')
 RUNNER_TAGS        = ENV.fetch('LAB_RUNNER_TAGS', 'local,docker')
@@ -221,6 +222,15 @@ else
     end
     log "Visibilidade do projeto ajustada para '#{PROJECT_VISIBILITY}'"
   end
+end
+
+# O laboratório publica a branch local como main. O projeto criado pelo GitLab
+# pode proteger main por omissão, o que rejeita o primeiro push de bootstrap.
+begin
+  removed = project.protected_branches.where(name: PROJECT_DEFAULT_BRANCH).delete_all
+  log "Proteção de '#{PROJECT_DEFAULT_BRANCH}' removida (#{removed})" if removed.positive?
+rescue StandardError => e
+  warn_lab "não foi possível remover a proteção de '#{PROJECT_DEFAULT_BRANCH}': #{e.message}"
 end
 
 # ----- 3. Runner (instance-level) -----
