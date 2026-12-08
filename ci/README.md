@@ -105,17 +105,20 @@ para `docker-compose.yml`.
 ### Build command
 
 ```bash
-docker compose -f docker-compose.yml --env-file .env --profile prod build
+docker compose --profile prod build
 ```
 
 ### Start command
 
 ```bash
-docker compose -f docker-compose.yml --env-file .env --profile prod up -d --remove-orphans
+docker compose --profile prod up -d --remove-orphans
 ```
 
-O projeto contém também `compose.yaml` (Laravel Sail). O `-f` explícito evita
-que o Docker Compose escolha esse ficheiro em vez de `docker-compose.yml`.
+O Coolify injeta sozinho o `-f` (apontando para `docker-compose.yml`) e o
+`--env-file` (o `.env` de build em `/artifacts/build-time.env`, e o `.env` de
+runtime em `workdir/.env`). Não repetir essas flags: se o comando já contiver
+`-f` ou `--env-file`, o Coolify não injeta os caminhos absolutos corretos e o
+deploy falha com `couldn't find env file`.
 
 ### Domínio
 

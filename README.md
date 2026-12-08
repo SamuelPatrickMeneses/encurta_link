@@ -638,11 +638,11 @@ O restante da suíte deve cobrir, no mínimo:
 2. Selecionar Docker Compose como build pack.
 3. Configurar o build command:
    ```bash
-   docker compose -f docker-compose.yml --env-file .env --profile prod build
+   docker compose --profile prod build
    ```
 4. Configurar o start command:
    ```bash
-   docker compose -f docker-compose.yml --env-file .env --profile prod up -d --remove-orphans
+   docker compose --profile prod up -d --remove-orphans
    ```
 5. Configurar as variáveis de `APP_*`, `DB_*` e `REDIS_*` no Coolify.
 6. Definir `APP_ENV=production`, `APP_DEBUG=false` e `APP_URL` com HTTPS.

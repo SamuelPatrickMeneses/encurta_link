@@ -166,8 +166,8 @@ def getAplicationId(name, domains = []):
                 'docker_compose_location': '/docker-compose.yml',
                 'name': name,
                 'is_static': False,
-                'docker_compose_custom_build_command': 'docker compose -f docker-compose.yml --env-file .env --profile prod build',
-                'docker_compose_custom_start_command': 'docker compose -f docker-compose.yml --env-file .env --profile prod up -d --remove-orphans',
+                'docker_compose_custom_build_command': 'docker compose --profile prod build',
+                'docker_compose_custom_start_command': 'docker compose --profile prod up -d --remove-orphans',
                 'docker_compose_domains': domains
 
             }
