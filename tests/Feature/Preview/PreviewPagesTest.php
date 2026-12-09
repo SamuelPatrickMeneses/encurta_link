@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Preview;
 
+use App\Models\Link;
 use App\Models\User;
 use DOMDocument;
 use DOMNode;
@@ -14,24 +15,27 @@ use Tests\TestCase;
 
 class PreviewPagesTest extends TestCase
 {
-    public function testHomeListaTodasAsTelasDePrevia(): void
+    public function testLandingTemHeroECallsToAction(): void
     {
         $response = $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Teste as telas do EncurtaLink')
-            ->assertSee('9 rotas de teste');
+            ->assertSee('Links curtos.')
+            ->assertSee('Resultados claros.')
+            ->assertSee('encurta.link/QWIzeA')
+            ->assertSee('Criar conta')
+            ->assertSee('Entrar');
 
         $xpath = $this->xpath($response);
 
-        foreach ($this->previewUrls() as $url) {
-            $this->assertLink($xpath, $url);
-        }
+        $this->assertLink($xpath, route('login'));
+        $this->assertLink($xpath, route('register'));
+    }
 
-        $this->assertSame(
-            9,
-            count($this->nodes($xpath, '//a[contains(concat(" ", normalize-space(@class), " "), " group ")]')),
-            'A home deve mostrar um card para cada tela de prévia.'
-        );
+    public function testLandingRedirecionaUtilizadorAutenticadoParaDashboard(): void
+    {
+        $this->actingAs(User::factory()->make())
+            ->get(route('home'))
+            ->assertRedirect(route('dashboard'));
     }
 
     public function testDashboardExigeAutenticacao(): void
@@ -153,7 +157,7 @@ class PreviewPagesTest extends TestCase
         $response = $this->actingAs(User::factory()->make())
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Visão geral')
+            ->assertSee('Seus links')
             ->assertSee('Mostrando 4 de 24 links');
 
         $xpath = $this->xpath($response);
@@ -184,12 +188,12 @@ class PreviewPagesTest extends TestCase
         );
 
         foreach (['Ab3x', 'K9mP', 'Q2vN', 'Z7tR'] as $slug) {
-            $this->assertLink($xpath, url('/r/' . $slug));
+            $this->assertLink($xpath, Link::shortUrlFor($slug));
             $this->assertSame(
                 1,
                 count($this->nodes(
                     $xpath,
-                    sprintf('//button[@type="button" and @data-copy="%s"]', url('/r/' . $slug))
+                    sprintf('//button[@type="button" and @data-copy="%s"]', Link::shortUrlFor($slug))
                 ))
             );
         }
@@ -199,6 +203,20 @@ class PreviewPagesTest extends TestCase
             count($this->nodes(
                 $xpath,
                 '//button[@type="button" and @data-copy and normalize-space(.)="Copiar"]'
+            ))
+        );
+
+        $this->assertSame(1, count($this->nodes($xpath, '//dialog[@id="create-link-modal"]')));
+        $this->assertSame(1, count($this->nodes($xpath, '//button[@data-open-create-link]')));
+        $this->assertSame(
+            1,
+            count($this->nodes(
+                $xpath,
+                sprintf(
+                    '//form[@id="create-link-form" and @method="POST" and @action="%s" and @hx-post="%s"]',
+                    route('links.store'),
+                    route('links.store'),
+                )
             ))
         );
 
@@ -223,7 +241,7 @@ class PreviewPagesTest extends TestCase
         $response = $this->get(route('preview.404'))
             ->assertNotFound()
             ->assertSee('Link não encontrado')
-            ->assertSee('Ambiente temporário de validação visual');
+            ->assertSee('Links curtos. Resultados claros.');
 
         $xpath = $this->xpath($response);
 
@@ -265,24 +283,6 @@ class PreviewPagesTest extends TestCase
         $xpath = $this->xpath($response);
 
         $this->assertLink($xpath, route('home'));
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function previewUrls(): array
-    {
-        return [
-            route('login'),
-            route('register'),
-            route('password.request'),
-            route('password.reset', ['token' => 'preview-token']),
-            route('dashboard'),
-            route('preview.404'),
-            route('preview.410'),
-            route('preview.403'),
-            route('preview.500'),
-        ];
     }
 
     /**

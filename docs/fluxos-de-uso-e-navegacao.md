@@ -36,11 +36,11 @@ A fonte de verdade das rotas é [`routes/web.php`](../routes/web.php). Os fluxos
 
 ## 2. Mapa atual da prévia
 
-O estado atual é uma prévia navegável. Login, cadastro, recuperação e redefinição de senha usam o guard de sessão nativo; o dashboard usa dados estáticos e as rotas de erro existem apenas para validar as views.
+O estado atual já tem landing pública, autenticação funcional, criação de links e o app shell do dashboard. O dashboard ainda usa dados estáticos na lista e nos KPIs; os erros 404/410 nascem do redirect público.
 
 ```mermaid
 flowchart TD
-    HOME["/ — índice de prévia"]
+    HOME["/ — landing pública"]
     LOGIN["/login"]
     REGISTER["/register"]
     FORGOT["/forgot-password"]
@@ -91,7 +91,7 @@ flowchart TD
 
 | Método | Rota | Acesso atual | Estado | Tela |
 |---|---|---|---|---|
-| `GET` | `/` | público | ◐ | Índice da prévia, com 9 telas |
+| `GET` | `/` | público | ✅ | Landing pública dark |
 | `GET` | `/login` | `guest` | ✅ | Login funcional |
 | `POST` | `/login` | `guest` | ✅ | Autentica e redireciona |
 | `POST` | `/logout` | `auth` | ✅ | Encerra a sessão |
@@ -103,6 +103,7 @@ flowchart TD
 | `POST` | `/reset-password` | `guest` | ✅ | Redefine a senha e volta ao login |
 | `GET` | `/r/{slug}` | público | ✅ | Redireciona para o destino ou devolve 404/410 |
 | `GET` | `/dashboard` | `auth` | ◐ | Dashboard estático |
+| `POST` | `/links` | `auth` | ✅ | Cria o link e devolve o card |
 | `GET` | `/preview/403` | público | ◐ | View real de 403 |
 | `GET` | `/preview/404` | público | ◐ | View real de 404 |
 | `GET` | `/preview/410` | público | ◐ | View real de 410 |
@@ -110,12 +111,13 @@ flowchart TD
 
 ### Navegação atual, tela por tela
 
-#### `/` — índice de prévia
+#### `/` — landing pública
 
-- Lista os cards de login, cadastro, recuperação, redefinição, dashboard e erros 403/404/410/500.
-- Cada card e cada rota rápida abrem a tela correspondente.
-- O botão “Ver dashboard” aponta para `/dashboard`; como a rota exige `auth`, o visitante acaba em `/login`.
-- A home atual **não é a landing definitiva** e não redireciona usuários autenticados.
+- Hero dark com o título “Links curtos. Resultados claros.”.
+- CTAs para criar conta e entrar; utilizadores autenticados são redirecionados para `/dashboard`.
+- Exemplo visual de URL curta e mockup do dashboard.
+- Secção de benefícios e CTA final.
+- Não lista as telas de prévia; os erros continuam acessíveis por `/preview/*`.
 
 #### `/login`
 
@@ -153,11 +155,12 @@ flowchart TD
 #### `/dashboard`
 
 - Exige sessão; sem sessão redireciona para `/login`.
+- Usa app shell dark com sidebar fixa no desktop e header compacto no mobile.
 - Mostra quatro KPIs estáticos, filtros estáticos (“Todos” e “Ativos”), quatro cards de links e paginação estática.
-- “Criar link”, “Editar”, “Estatísticas”, “Anterior” e “Próxima” são botões ou spans sem ação.
-- O slug de cada card é montado com o domínio atual e aponta para `/r/{slug}`; a rota de redirecionamento já existe.
-- Quando autenticado, o cabeçalho da prévia mostra o nome do usuário e o botão “Sair”; ainda não existe sidebar.
-- Não há modal de criação, busca funcional, filtros reais nem HTMX.
+- “Criar link” abre o modal funcional; “Editar”, “Estatísticas”, “Anterior” e “Próxima” continuam sem ação.
+- O slug de cada card é montado com o domínio atual e aponta para `/r/{slug}`.
+- A sidebar mostra sessão, navegação e logout.
+- Não há busca funcional, filtros reais, edição ou exclusão.
 
 #### Erros de prévia
 
@@ -188,7 +191,7 @@ flowchart TD
 - **Entrada:** campanha, link partilhado, acesso direto ou retorno após logout.
 - **Saídas:** login, cadastro e, para usuários autenticados, dashboard.
 - **Regra:** usuário autenticado não deve ver a landing; é redirecionado para `/dashboard`.
-- **Estado atual:** a home é um índice de prévia, não a landing alvo.
+- **Estado atual:** ✅ landing pública dark implementada; autenticados são redirecionados para `/dashboard`.
 
 ### 3.2 Login
 
@@ -296,7 +299,7 @@ flowchart LR
 - **Fechamento:** `Esc`, botão de fechar e “Cancelar”; se houver dados preenchidos, pedir confirmação.
 - **Foco:** entra no campo de URL ao abrir e volta ao botão “Criar link” ao fechar.
 - **Mobile:** o modal vira um sheet de tela inteira.
-- **Estado atual:** ○ modal não existe.
+- **Estado atual:** ✅ modal e `POST /links` funcionais; a lista do dashboard continua estática.
 
 ### 3.9 Busca, filtros, ordenação e paginação
 
@@ -359,6 +362,7 @@ flowchart TD
 - **Acesso negado a recurso de outro usuário:** `403`, sem confirmar a existência do link.
 - **Erro inesperado:** `500` com saída para a home.
 - **Estado atual:** ✅ `/r/{slug}` implementado com cache, stream pendente e fallback MySQL; o registo de cliques continua pendente.
+- **Formato público:** o `{slug}` da URL é base64url sem padding do slug canónico. Os slugs antigos em base 62 continuam aceites como fallback.
 
 ## 4. Matriz de navegação alvo
 
@@ -393,7 +397,7 @@ flowchart TD
 
 | Rota | Resposta |
 |---|---|
-| `GET /` | Landing ou índice de prévia |
+| `GET /` | Landing pública |
 | `GET /login` | Página de login |
 | `GET /register` | Página de cadastro |
 | `GET /forgot-password` | Página de recuperação |
@@ -453,14 +457,14 @@ flowchart TD
 
 | Tela do Stitch | Rota | View atual | Estado |
 |---|---|---|---|
-| Landing | `/` | `home.blade.php` (índice de prévia) | ◐ |
+| Landing | `/` | `home.blade.php` | ✅ |
 | Login | `/login` | `auth/login.blade.php` | ✅ |
 | Logout | `POST /logout` | — | ✅ |
 | Cadastro | `/register` | `auth/register.blade.php` | ✅ |
 | Recuperar senha | `/forgot-password` | `auth/forgot-password.blade.php` | ✅ |
 | Redefinir senha | `/reset-password/{token}` | `auth/reset-password.blade.php` | ✅ |
 | Dashboard | `/dashboard` | `preview/dashboard.blade.php` | ◐ |
-| Modal Criar link | `POST /links` | — | ○ |
+| Modal Criar link | `POST /links` | — | ✅ |
 | Lista de links | `GET /links` | — | ○ |
 | Card de link | — | — | ○ |
 | Modal Editar link | `GET/PUT /links/{id}` | — | ○ |
@@ -475,26 +479,20 @@ flowchart TD
 
 ### Lacunas atuais
 
-1. **Redirecionamento da home:** `/` ainda não manda usuários autenticados para `/dashboard`.
-2. **Dashboard estático:** KPIs, filtros, cards e paginação não usam dados reais.
-3. **Sem modal de criação:** o botão “Criar link” não abre nada.
-4. **Sem `/links`:** não há partial de lista, busca, filtro ou paginação.
-5. **Sem registo de cliques:** `/r/{slug}` redireciona, mas ainda não grava a linha em `clicks`.
-6. **Sem edição, exclusão ou estatísticas:** as ações são botões sem destino.
-7. **Sem app shell autenticado:** o dashboard usa o header público da prévia.
-8. **Erros de prévia parciais:** 403 e 500 só são acessíveis por `/preview/*`; 404 e 410 já nascem de `/r/{slug}`.
-9. **Sem landing definitiva:** `/` ainda é o índice de prévia.
-10. **Sem estados de carregamento, vazio ou erro:** a prévia não os exercita.
-11. **Acesso direto a `/links` sem `HX-Request`:** o contrato ainda não define se deve redirecionar para `/dashboard` ou renderizar uma página completa.
+1. **Dashboard estático:** KPIs, filtros, cards e paginação não usam dados reais.
+2. **Sem `/links`:** não há partial de lista, busca, filtro ou paginação.
+3. **Sem registo de cliques:** `/r/{slug}` redireciona, mas ainda não grava a linha em `clicks`.
+4. **Sem edição, exclusão ou estatísticas:** as ações são botões sem destino.
+5. **Erros de prévia parciais:** 403 e 500 só são acessíveis por `/preview/*`; 404 e 410 já nascem de `/r/{slug}`.
+6. **Sem estados de carregamento, vazio ou erro:** a prévia não os exercita.
+7. **Acesso direto a `/links` sem `HX-Request`:** o contrato ainda não define se deve redirecionar para `/dashboard` ou renderizar uma página completa.
 
 ### Ordem sugerida de implementação
 
-1. Redirecionamento de `/` para autenticados e landing definitiva.
-2. Dashboard com dados reais e app shell autenticado.
-3. Modal de criação + `POST /links`.
-4. `GET /links` com busca, filtros, ordenação e paginação.
-5. Edição, exclusão e estatísticas.
-6. Registo assíncrono de cliques para `/r/{slug}`.
+1. Dashboard com dados reais.
+2. `GET /links` com busca, filtros, ordenação e paginação.
+3. Edição, exclusão e estatísticas.
+4. Registo assíncrono de cliques para `/r/{slug}`.
 
 ### Critérios de aceitação transversais
 

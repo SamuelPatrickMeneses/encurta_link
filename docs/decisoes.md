@@ -167,12 +167,16 @@ GitHub Actions não permite montar volumes em contentores de serviço.
 
 ## URLs curtas
 
-**A URL pública é montada com `url('/r/'.$slug)`, nunca com um domínio fixo.**
-`Link::shortUrlFor()` e `Link::shortUrl()` são o único ponto onde o formato
-`/r/{slug}` é concatenado. O helper `url()` usa o domínio do pedido actual em
-HTTP e `APP_URL` fora de um pedido, pelo que o mesmo código serve para
-`localhost`, para o encaminhamento local e para o domínio público. Trocar o
-formato da rota obriga a mudar um método, não as views.
+**A URL pública usa base64url sobre o slug canónico, nunca um domínio fixo.**
+`Link::shortUrlFor()` e `Link::shortUrl()` continuam a ser o único ponto onde o
+formato público é montado: o slug interno em base 62 é convertido por
+`PublicSlug::encode()` para base64url sem padding, e `RedirectController` faz o
+inverso com `PublicSlug::resolve()`. O MySQL, a cache e o stream continuam a usar
+o slug canónico em base 62. Isto é ofuscação, não segurança: base64 é reversível.
+Links antigos sem base64 continuam a ser aceites como fallback. O helper `url()`
+usa o domínio do pedido actual em HTTP e `APP_URL` fora de um pedido, pelo que o
+mesmo código serve para `localhost`, para o encaminhamento local e para o domínio
+público.
 
 **O domínio de produção não entra no código nem nos seeders.** O dashboard de
 prévia mostra a URL completa porque o contrato público é copiável; em
@@ -501,13 +505,10 @@ versões ficam fixas no `package.json` (`tailwindcss` e `@tailwindcss/vite` 4.3.
 `frontend`, e o container de produção fica mínimo e reproduzível. No Coolify, o
 build é feito pelo Dockerfile, sem passos de npm no host.
 
-**A home temporária é um índice de prévia, não a landing definitiva.** Enquanto
-o fluxo completo de links e o dashboard real não existem, `/` lista as telas de
-login, cadastro, recuperação de senha, dashboard e erros. Os formulários de
-autenticação já enviam dados por `POST`; a home e o dashboard continuam
-estáticos. As rotas de erro usam `abort()` para exercitar as views reais. As
-rotas serão substituídas quando as funcionalidades correspondentes forem
-implementadas.
+**A landing é pública e redireciona autenticados para o dashboard.** `/` mostra
+hero, benefícios e CTAs de entrada/cadastro; quem já tem sessão segue para
+`/dashboard`. O dashboard usa um app shell dark com sidebar. As rotas de erro
+continuam a usar `abort()` para exercitar as views reais.
 
 ## Lacunas conhecidas
 

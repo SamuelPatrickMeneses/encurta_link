@@ -55,3 +55,56 @@ document.addEventListener('click', async (event) => {
         button.textContent = originalLabel;
     }, 2000);
 });
+
+const createLinkModal = document.getElementById('create-link-modal');
+
+if (createLinkModal instanceof HTMLDialogElement) {
+    const form = createLinkModal.querySelector('#create-link-form');
+    let lastTrigger = null;
+
+    const openModal = (trigger = null) => {
+        lastTrigger = trigger;
+
+        if (!createLinkModal.open) {
+            createLinkModal.showModal();
+        }
+
+        const url = createLinkModal.querySelector('#url');
+
+        if (url instanceof HTMLInputElement) {
+            url.focus();
+        }
+    };
+
+    document.querySelectorAll('[data-open-create-link]').forEach((trigger) => {
+        trigger.addEventListener('click', () => openModal(trigger));
+    });
+
+    createLinkModal.querySelectorAll('[data-close-create-link]').forEach((button) => {
+        button.addEventListener('click', () => createLinkModal.close());
+    });
+
+    createLinkModal.addEventListener('click', (event) => {
+        if (event.target === createLinkModal) {
+            createLinkModal.close();
+        }
+    });
+
+    createLinkModal.addEventListener('close', () => {
+        if (lastTrigger instanceof HTMLElement) {
+            lastTrigger.focus();
+        }
+    });
+
+    document.body.addEventListener('link-created', () => {
+        createLinkModal.close();
+
+        if (form instanceof HTMLFormElement) {
+            form.reset();
+        }
+    });
+
+    if (createLinkModal.dataset.hasErrors === 'true') {
+        openModal();
+    }
+}

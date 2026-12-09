@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\LinkController;
 use App\Http\Controllers\RedirectController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,17 +19,14 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-// A home atual é o índice de prévia (mapa de telas) usado durante o
-// desenvolvimento. Em produção (Coolify) não há landing definitiva, por isso
-// a raiz redireciona para o login.
 Route::get('/', function () {
-    return app()->isProduction()
-        ? redirect()->route('login')
+    return auth()->check()
+        ? redirect()->route('dashboard')
         : view('home');
 })->name('home');
 
 Route::get('/r/{slug}', RedirectController::class)
-    ->where('slug', '[0-9A-Za-z]{4,10}')
+    ->where('slug', '[0-9A-Za-z_-]{4,20}')
     ->name('links.redirect');
 
 Route::middleware('guest')->group(function () {
@@ -53,6 +51,10 @@ Route::middleware('guest')->group(function () {
 Route::view('/dashboard', 'preview.dashboard')
     ->middleware('auth')
     ->name('dashboard');
+
+Route::post('/links', [LinkController::class, 'store'])
+    ->middleware('auth')
+    ->name('links.store');
 
 Route::post('/logout', LogoutController::class)
     ->middleware('auth')

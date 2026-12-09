@@ -6,6 +6,7 @@ namespace Tests\Feature\Links;
 
 use App\Models\Link;
 use App\Services\LinkService;
+use App\Support\PublicSlug;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Seeders\DemoLinksSeeder;
@@ -29,6 +30,14 @@ class RedirectTest extends TestCase
     {
         $this->link('abc1', 'https://destino.pt');
 
+        $this->get(route('links.redirect', ['slug' => PublicSlug::encode('abc1')]))
+            ->assertRedirect('https://destino.pt');
+    }
+
+    public function testSlugLegadoSemBase64AindaRedireciona(): void
+    {
+        $this->link('abc1', 'https://destino.pt');
+
         $this->get(route('links.redirect', ['slug' => 'abc1']))
             ->assertRedirect('https://destino.pt');
     }
@@ -43,7 +52,7 @@ class RedirectTest extends TestCase
             'id' => $link->id,
         ], JSON_THROW_ON_ERROR));
 
-        $this->get(route('links.redirect', ['slug' => 'cach1']))
+        $this->get(route('links.redirect', ['slug' => PublicSlug::encode('cach1')]))
             ->assertRedirect('https://cache.pt');
     }
 
@@ -55,7 +64,7 @@ class RedirectTest extends TestCase
             'usuario' => '',
         ]);
 
-        $this->get(route('links.redirect', ['slug' => 'pend1']))
+        $this->get(route('links.redirect', ['slug' => PublicSlug::encode('pend1')]))
             ->assertRedirect('https://stream.pt');
 
         $this->assertDatabaseMissing('links', ['slug' => 'pend1']);
@@ -63,7 +72,7 @@ class RedirectTest extends TestCase
 
     public function testSlugInexistenteRetorna404(): void
     {
-        $this->get(route('links.redirect', ['slug' => 'nao1']))
+        $this->get(route('links.redirect', ['slug' => PublicSlug::encode('nao1')]))
             ->assertNotFound();
     }
 
@@ -73,7 +82,7 @@ class RedirectTest extends TestCase
 
         app(LinkService::class)->delete($link->id);
 
-        $this->get(route('links.redirect', ['slug' => 'apag1']))
+        $this->get(route('links.redirect', ['slug' => PublicSlug::encode('apag1')]))
             ->assertNotFound();
     }
 
@@ -81,7 +90,7 @@ class RedirectTest extends TestCase
     {
         $this->link('exp1', 'https://expirado.pt', CarbonImmutable::now()->subMinute());
 
-        $this->get(route('links.redirect', ['slug' => 'exp1']))
+        $this->get(route('links.redirect', ['slug' => PublicSlug::encode('exp1')]))
             ->assertStatus(410);
     }
 
@@ -96,16 +105,16 @@ class RedirectTest extends TestCase
         app(TestUsersSeeder::class)->run();
         app(DemoLinksSeeder::class)->run();
 
-        $this->get(route('links.redirect', ['slug' => 'Ab3x']))
+        $this->get(route('links.redirect', ['slug' => PublicSlug::encode('Ab3x')]))
             ->assertRedirect('https://exemplo.com/campanha-de-lancamento');
 
-        $this->get(route('links.redirect', ['slug' => 'K9mP']))
+        $this->get(route('links.redirect', ['slug' => PublicSlug::encode('K9mP')]))
             ->assertRedirect('https://exemplo.com/artigo/guia-de-links');
 
-        $this->get(route('links.redirect', ['slug' => 'Q2vN']))
+        $this->get(route('links.redirect', ['slug' => PublicSlug::encode('Q2vN')]))
             ->assertRedirect('https://exemplo.com/evento/inscricao');
 
-        $this->get(route('links.redirect', ['slug' => 'Z7tR']))
+        $this->get(route('links.redirect', ['slug' => PublicSlug::encode('Z7tR')]))
             ->assertRedirect('https://exemplo.com/relatorio-trimestral');
     }
 

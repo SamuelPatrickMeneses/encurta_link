@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\PublicSlug;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -45,7 +46,7 @@ class Link extends Model
 
     public static function shortUrlFor(string $slug): string
     {
-        return url('/r/' . $slug);
+        return url('/r/' . PublicSlug::encode($slug));
     }
 
     /**

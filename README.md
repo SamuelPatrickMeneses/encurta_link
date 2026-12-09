@@ -50,7 +50,7 @@ Desenvolver uma aplicação web de encurtamento de URLs com autenticação, gere
 - Registro assíncrono de cliques com job `RegisterClick`.
 - Dashboard com total de cliques e série diária.
 - Filtro, busca e paginação de links.
-- Dark mode com Tailwind CSS.
+- Dark mode único com Tailwind CSS.
 - Interface responsiva com partials HTMX.
 
 ## Stack
@@ -61,7 +61,7 @@ Desenvolver uma aplicação web de encurtamento de URLs com autenticação, gere
 | Framework | Laravel 13 | Backend, rotas, Eloquent e filas |
 | Autenticação | Laravel Auth (guard `web`) | Login, cadastro, recuperação, redefinição e logout |
 | Frontend | Blade + HTMX 2.0.11 | Renderização server-side e interações parciais |
-| Estilo | Tailwind CSS 4.3.5 | Layout responsivo e dark mode |
+| Estilo | Tailwind CSS 4.3.5 | Layout responsivo em dark mode |
 | Build | Vite | Compilação de CSS e JavaScript |
 | Banco de dados | MySQL 8 | Dados persistentes com `utf8mb4` |
 | Cache | Redis 7 | Cache de slugs e demais estruturas voláteis |
@@ -171,6 +171,11 @@ DELETE /links/{id}
 > inexistente/apagado e `410` para link expirado. O registo assíncrono de cliques
 > ainda não faz parte desta entrega.
 
+> **Estado da criação:** `POST /links` exige sessão, valida a URL e a expiração,
+> reserva o slug via `LinkService::generate()` e devolve o card por HTMX. O
+> fallback sem HTMX redireciona para o dashboard. A lista do dashboard continua
+> estática.
+
 > **Estado da autenticação:** login, cadastro, recuperação e redefinição de
 > senha usam o guard de sessão `web`, com CSRF, validação, regeneração de sessão
 > e logout por `POST`. A recuperação responde de forma genérica para não revelar
@@ -181,6 +186,8 @@ DELETE /links/{id}
 > dados; a home e o dashboard continuam estáticos.
 
 Slugs são sequenciais em base 62 sobre `[0-9A-Za-z]`, com 4 a 10 caracteres, e sensíveis à caixa: `Ab3` e `ab3` são slugs distintos.
+
+O slug interno não aparece diretamente na URL pública. `/r/{slug}` usa a versão **base64url sem padding** do slug canónico, produzida por `PublicSlug::encode()` e revertida no `RedirectController`. Exemplo: o slug `Ab3x` aparece como `/r/QWIzeA`. Os slugs antigos em base 62 continuam aceites como fallback. Base64 é ofuscação, não segurança: o valor é reversível.
 
 ## Regras de domínio
 
