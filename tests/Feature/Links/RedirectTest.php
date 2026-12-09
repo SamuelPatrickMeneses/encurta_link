@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Seeders\DemoLinksSeeder;
 use Database\Seeders\TestUsersSeeder;
-use Tests\Concerns\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 
@@ -106,16 +106,16 @@ class RedirectTest extends TestCase
         app(DemoLinksSeeder::class)->run();
 
         $this->get(route('links.redirect', ['slug' => PublicSlug::encode('Ab3x')]))
-            ->assertRedirect('https://laravel.com/docs');
+            ->assertRedirect('https://exemplo.com/campanha-de-lancamento');
 
         $this->get(route('links.redirect', ['slug' => PublicSlug::encode('K9mP')]))
-            ->assertRedirect('https://github.com');
+            ->assertRedirect('https://exemplo.com/artigo/guia-de-links');
 
         $this->get(route('links.redirect', ['slug' => PublicSlug::encode('Q2vN')]))
-            ->assertRedirect('https://www.php.net');
+            ->assertRedirect('https://exemplo.com/evento/inscricao');
 
         $this->get(route('links.redirect', ['slug' => PublicSlug::encode('Z7tR')]))
-            ->assertRedirect('https://tailwindcss.com');
+            ->assertRedirect('https://exemplo.com/relatorio-trimestral');
     }
 
     private function link(

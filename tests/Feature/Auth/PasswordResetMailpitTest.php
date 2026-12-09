@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
-use Tests\Concerns\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -160,23 +160,19 @@ class PasswordResetMailpitTest extends TestCase
      */
     private function messageText(string $id): array
     {
-        $deadline = microtime(true) + 5.0;
+        $response = Http::timeout(2)->get($this->mailpitApiUrl('/api/v1/message/' . $id));
 
-        do {
-            $response = Http::timeout(2)->get($this->mailpitApiUrl('/api/v1/message/' . $id));
+        if (! $response->successful()) {
+            $this->fail(sprintf('Não foi possível ler a mensagem %s no Mailpit.', $id));
+        }
 
-            if ($response->successful()) {
-                $text = $response->json('Text');
+        $text = $response->json('Text');
 
-                if (is_string($text) && $text !== '') {
-                    return ['text' => $text];
-                }
-            }
+        if (! is_string($text) || $text === '') {
+            $this->fail(sprintf('A mensagem %s no Mailpit não tem corpo em texto.', $id));
+        }
 
-            usleep(100_000);
-        } while (microtime(true) < $deadline);
-
-        $this->fail(sprintf('Não foi possível ler a mensagem %s no Mailpit.', $id));
+        return ['text' => $text];
     }
 
     private function extractResetUrl(string $text): string

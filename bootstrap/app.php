@@ -12,10 +12,6 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // A app está sempre atrás do Traefik (Coolify), que termina o HTTPS.
-        // Confiar no proxy permite gerar URLs `https://` corretas (assets,
-        // rotas, redirects) a partir do X-Forwarded-Proto.
-        $middleware->trustProxies(at: '*');
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo('/dashboard');
     })

@@ -8,7 +8,7 @@ use App\Models\Link;
 use App\Models\User;
 use Database\Seeders\DemoLinksSeeder;
 use Database\Seeders\TestUsersSeeder;
-use Tests\Concerns\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class DemoLinksSeederTest extends TestCase
@@ -27,20 +27,20 @@ class DemoLinksSeederTest extends TestCase
 
         $this->assertDatabaseHas('links', [
             'slug' => 'Ab3x',
-            'original_url' => 'https://laravel.com/docs',
+            'original_url' => 'https://exemplo.com/campanha-de-lancamento',
             'user_id' => $admin->id,
         ]);
         $this->assertDatabaseHas('links', [
             'slug' => 'K9mP',
-            'original_url' => 'https://github.com',
+            'original_url' => 'https://exemplo.com/artigo/guia-de-links',
         ]);
         $this->assertDatabaseHas('links', [
             'slug' => 'Q2vN',
-            'original_url' => 'https://www.php.net',
+            'original_url' => 'https://exemplo.com/evento/inscricao',
         ]);
         $this->assertDatabaseHas('links', [
             'slug' => 'Z7tR',
-            'original_url' => 'https://tailwindcss.com',
+            'original_url' => 'https://exemplo.com/relatorio-trimestral',
         ]);
     }
 

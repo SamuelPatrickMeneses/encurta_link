@@ -7,7 +7,7 @@ namespace Tests\Feature\Database;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\TestUsersSeeder;
-use Tests\Concerns\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 

@@ -5,10 +5,10 @@
 @section('content')
     @php
         $links = [
-            ['slug' => 'Ab3x', 'url' => 'https://laravel.com/docs', 'clicks' => 1842, 'status' => 'Ativo'],
-            ['slug' => 'K9mP', 'url' => 'https://github.com', 'clicks' => 731, 'status' => 'Ativo'],
-            ['slug' => 'Q2vN', 'url' => 'https://www.php.net', 'clicks' => 426, 'status' => 'Ativo'],
-            ['slug' => 'Z7tR', 'url' => 'https://tailwindcss.com', 'clicks' => 118, 'status' => 'Expira em 3 dias'],
+            ['slug' => 'Ab3x', 'url' => 'https://exemplo.com/campanha-de-lancamento', 'clicks' => 1842, 'status' => 'Ativo'],
+            ['slug' => 'K9mP', 'url' => 'https://exemplo.com/artigo/guia-de-links', 'clicks' => 731, 'status' => 'Ativo'],
+            ['slug' => 'Q2vN', 'url' => 'https://exemplo.com/evento/inscricao', 'clicks' => 426, 'status' => 'Ativo'],
+            ['slug' => 'Z7tR', 'url' => 'https://exemplo.com/relatorio-trimestral', 'clicks' => 118, 'status' => 'Expira em 3 dias'],
         ];
 
         $links = array_map(

@@ -301,19 +301,19 @@ A tabela `clicks` é a fonte de verdade. Redis pode ser usado como cache de leit
 
 ### Rede, volumes e saúde dos serviços
 
-- A rede de produção `encurta-link-network` é interna do Compose e criada automaticamente; o Coolify não precisa de uma rede externa.
-- A rede de desenvolvimento/testes `encurta-link-dev` é externa e partilhada com o Mailpit local:
+- A rede `encurta-link-network` é externa e partilhada. Ela precisa existir antes de subir qualquer profile:
   ```bash
-  docker network create encurta-link-dev || true
+  docker network create encurta-link-network || true
   ```
-- Um projeto Compose separado pode entrar na rede de desenvolvimento com:
+- Como a rede é externa, `docker compose down` não a remove. Isso permite criar o Mailpit noutro projeto Compose e ligá-lo à mesma rede.
+- Um projeto Compose separado pode entrar na rede com:
   ```yaml
   networks:
-    encurta-link-dev:
+    encurta-link-network:
       external: true
-      name: encurta-link-dev
+      name: encurta-link-network
   ```
-- No Coolify, usar o build/start com `--profile prod`; a rede de produção é isolada por aplicação.
+- No Coolify, crie a rede no servidor antes do primeiro deploy e defina `COMPOSE_PROFILES=prod`, ou configure-a como recurso externo do projeto.
 - MySQL, Redis e storage usam volumes separados por ambiente:
   - produção: `mysql_data`, `redis_data` e `storage_data`;
   - desenvolvimento: `mysql_dev_data`, `redis_dev_data` e `storage_dev_data`;
@@ -333,7 +333,7 @@ Substitua `<URL_DO_REPOSITORIO>` pela URL do repositório antes de executar:
 git clone <URL_DO_REPOSITORIO> encurta-link
 cd encurta-link
 cp .env.example .env
-docker network create encurta-link-dev || true
+docker network create encurta-link-network || true
 docker compose -f docker-compose.yml --profile dev up -d --build
 docker compose -f docker-compose.yml --profile dev exec app-dev php artisan key:generate
 docker compose -f docker-compose.yml --profile dev exec app-dev php artisan migrate --seed
@@ -386,7 +386,7 @@ docker compose -f docker-compose.yml --profile dev up -d mailpit
 
 O serviço também pode ser ativado isoladamente com `--profile mailpit` e faz parte do profile `test`.
 
-Como a rede de desenvolvimento `encurta-link-dev` é externa, o Mailpit também pode ser criado noutro projeto Compose. Basta ligar o serviço à rede `encurta-link-dev`; a aplicação continua a resolvê-lo por `MAIL_HOST=mailpit`.
+Como `encurta-link-network` é externa, o Mailpit também pode ser criado noutro projeto Compose. Basta ligar o serviço à rede `encurta-link-network`; a aplicação continua a resolvê-lo por `MAIL_HOST=mailpit`.
 
 A interface fica em `http://localhost:8025`. Dentro da rede do Compose, a aplicação usa `MAIL_HOST=mailpit` e `MAIL_PORT=1025`; no host, o SMTP fica em `127.0.0.1:1025`.
 
@@ -583,33 +583,7 @@ O `db-test` não usa volume persistente: cada execução começa com um MySQL li
 
 ### Integração contínua
 
-O fluxo principal de entrega é **GitLab CI + Coolify**, definido em
-[`.gitlab-ci.yml`](.gitlab-ci.yml) e documentado em [`ci/README.md`](ci/README.md):
-
-- `build`: constrói as imagens do profile `prod`.
-- `test`: sobe o profile `test` via socket Docker e corre PHPCS, PHPStan e PHPUnit.
-- `deploy`: na branch padrão, chama a API do Coolify.
-
-O Runner precisa do socket Docker e do diretório de builds montado no mesmo
-caminho no host e no container. As variáveis `COOLIFY_*` ficam no GitLab; os
-segredos de runtime do Laravel ficam no Coolify.
-
-O laboratório local é self-contained neste repositório:
-
-```bash
-./lab-up.sh
-./lab-up.sh --push
-./lab-up.sh --trigger-pipeline
-```
-
-Os scripts, defaults e troubleshooting estão em [`ci/README.md`](ci/README.md).
-
-O workflow `.github/workflows/ci.yml` continua a existir para o espelho GitHub.
-Os serviços do workflow são MySQL 8.4 e Redis 7, e não imagens genéricas:
-`links.slug` depende da collation `utf8mb4_0900_as_cs`, que não existe noutro
-motor, e a suíte usa Redis Functions, que só existem a partir do Redis 7. Com
-outras versões, os testes que verificam essas duas decisões passariam a ser
-ignorados em silêncio.
+`.github/workflows/ci.yml` corre os três, por esta ordem — o `phpcs` é o mais rápido a falhar e o `phpunit` o mais lento. Os serviços do workflow são MySQL 8.4 e Redis 7, e não imagens genéricas: `links.slug` depende da collation `utf8mb4_0900_as_cs`, que não existe noutro motor, e a suíte usa Redis Functions, que só existem a partir do Redis 7. Com outras versões, os testes que verificam essas duas decisões passariam a ser ignorados em silêncio.
 
 `phpcs.xml` e `phpstan.neon` analisam a mesma lista de directórios. Mantê-las iguais evita que uma das ferramentas analise umdirectório que a outra ignora sem dizer nada.
 
@@ -641,25 +615,18 @@ O restante da suíte deve cobrir, no mínimo:
 
 ## Deploy no Coolify
 
-1. Conectar o repositório GitLab ou GitHub ao recurso da aplicação.
-2. Selecionar Docker Compose como build pack.
-3. Configurar o build command:
-   ```bash
-   docker compose --profile prod build
-   ```
-4. Configurar o start command:
-   ```bash
-   docker compose --profile prod up -d --remove-orphans
-   ```
-5. Configurar as variáveis de `APP_*`, `DB_*` e `REDIS_*` no Coolify.
-6. Definir `APP_ENV=production`, `APP_DEBUG=false` e `APP_URL` com HTTPS.
-7. Configurar o domínio do proxy para o serviço `web` na porta interna 80; manter `app`, `queue`, `scheduler`, `db` e `redis` internos. O profile `prod` não declara `ports` públicos.
-8. Manter o build de frontend no estágio `frontend` do `Dockerfile` (`npm ci` + `npm run build`). O serviço `web` usa o estágio `web`, que copia `public` e `public/build` para a imagem do Nginx; não é necessário instalar Node ou npm no container web.
-9. Executar `docker compose -f docker-compose.yml --profile prod run --rm app php artisan migrate --force` numa etapa de release, uma única vez.
-10. Confirmar que o serviço `redis` arranca com a biblioteca carregada, procurando `gerar_slug' registada e pronta` no log. Não há passo de release para a carregar: `docker/redis/start.sh` faz-o em cada arranque, e o contentor não fica saudável se a carga falhar.
-11. Configurar o domínio e o certificado TLS gerenciado pelo proxy.
-12. Agendar backup do volume `mysql_data`.
-13. Confirmar que as portas 3306 e 6379 não estão publicadas externamente.
+1. Conectar o repositório GitHub ao recurso da aplicação.
+2. Selecionar Docker Compose como build pack e definir `COMPOSE_PROFILES=prod`.
+3. Criar a rede externa no servidor: `docker network create encurta-link-network || true`.
+4. Configurar as variáveis de `APP_*`, `DB_*` e `REDIS_*`.
+5. Definir `APP_ENV=production`, `APP_DEBUG=false` e `APP_URL` com HTTPS.
+6. Configurar o proxy do Coolify para encaminhar tráfego ao serviço `web` na porta interna 80; manter `app`, `queue`, `scheduler`, `db` e `redis` internos. O profile `prod` não declara `ports` públicos.
+7. Manter o build de frontend no estágio `frontend` do `Dockerfile` (`npm ci` + `npm run build`). O serviço `web` usa o estágio `web`, que copia `public` e `public/build` para a imagem do Nginx; não é necessário instalar Node ou npm no container web.
+8. Executar `docker compose -f docker-compose.yml --profile prod run --rm app php artisan migrate --force` em uma etapa de release.
+9. Confirmar que o serviço `redis` arranca com a biblioteca carregada, procurando `gerar_slug' registada e pronta` no log. Não há passo de release para a carregar: `docker/redis/start.sh` faz-o em cada arranque, e o contentor não fica saudável se a carga falhar.
+10. Configurar o domínio e o certificado TLS gerenciado pelo proxy.
+11. Agendar backup do volume `mysql_data`.
+12. Confirmar que as portas 3306 e 6379 não estão publicadas externamente.
 
 O build de produção executa `npm run build` durante a construção da imagem. O serviço `queue` executa `php artisan queue:work` e o serviço `scheduler` executa `php artisan schedule:work`, que dispara `links:consume --once` a cada `LINK_STREAM_CONSUME_INTERVAL_MINUTES` minutos (1–59).
 
