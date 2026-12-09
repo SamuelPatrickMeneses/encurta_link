@@ -7,7 +7,6 @@
 # que reconstrói a aplicação a partir do repositório.
 
 stages:
-  - build
   - test
   - deploy
 
@@ -56,27 +55,11 @@ variables:
       EOF
 
 # ---------------------------------------------------------------------------
-# BUILD
-# ---------------------------------------------------------------------------
-build:
-  extends: .docker
-  stage: build
-  script:
-    - docker network create "$DEV_NETWORK" || true
-    - docker compose -f docker-compose.yml -p "$COMPOSE_PROJECT_NAME" --profile prod build app web redis
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH'
-
-# ---------------------------------------------------------------------------
 # TEST
 # ---------------------------------------------------------------------------
 test:
   extends: .docker
   stage: test
-  needs:
-    - job: build
-      artifacts: false
   script:
     - |
       set -eu
