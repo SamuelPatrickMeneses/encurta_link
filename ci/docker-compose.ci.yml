@@ -1,0 +1,8 @@
+# Override usado pelo job "test" do .gitlab-ci.yml.
+#
+# O Mailpit é acessível pelo nome do serviço na rede do Compose. Não precisa de
+# publicar portas no host do Runner, e as portas padrão podem colidir com o
+# Mailpit do ambiente local.
+services:
+  mailpit:
+    ports: !reset []

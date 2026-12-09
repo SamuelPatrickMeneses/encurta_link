@@ -25,22 +25,22 @@ class DemoLinksSeeder extends Seeder
         $links = [
             [
                 'slug' => 'Ab3x',
-                'url' => 'https://exemplo.com/campanha-de-lancamento',
+                'url' => 'https://laravel.com/docs',
                 'expires_at' => null,
             ],
             [
                 'slug' => 'K9mP',
-                'url' => 'https://exemplo.com/artigo/guia-de-links',
+                'url' => 'https://github.com',
                 'expires_at' => null,
             ],
             [
                 'slug' => 'Q2vN',
-                'url' => 'https://exemplo.com/evento/inscricao',
+                'url' => 'https://www.php.net',
                 'expires_at' => null,
             ],
             [
                 'slug' => 'Z7tR',
-                'url' => 'https://exemplo.com/relatorio-trimestral',
+                'url' => 'https://tailwindcss.com',
                 'expires_at' => now()->addDays(3),
             ],
         ];
