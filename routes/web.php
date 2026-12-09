@@ -18,7 +18,14 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::view('/', 'home')->name('home');
+// A home atual é o índice de prévia (mapa de telas) usado durante o
+// desenvolvimento. Em produção (Coolify) não há landing definitiva, por isso
+// a raiz redireciona para o login.
+Route::get('/', function () {
+    return app()->isProduction()
+        ? redirect()->route('login')
+        : view('home');
+})->name('home');
 
 Route::get('/r/{slug}', RedirectController::class)
     ->where('slug', '[0-9A-Za-z]{4,10}')
