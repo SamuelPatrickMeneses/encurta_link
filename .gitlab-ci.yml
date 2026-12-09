@@ -63,7 +63,7 @@ build:
   stage: build
   script:
     - docker network create "$DEV_NETWORK" || true
-    - docker compose -f docker-compose.yml -p "$COMPOSE_PROJECT_NAME" --profile prod build app web
+    - docker compose -f docker-compose.yml -p "$COMPOSE_PROJECT_NAME" --profile prod build app web redis
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH'
@@ -91,7 +91,7 @@ test:
 
       docker compose -p "$COMPOSE_PROJECT_NAME" \
         -f docker-compose.yml -f ci/docker-compose.ci.yml \
-        --profile test build test
+        --profile test build test redis
 
       docker compose -p "$COMPOSE_PROJECT_NAME" \
         -f docker-compose.yml -f ci/docker-compose.ci.yml \

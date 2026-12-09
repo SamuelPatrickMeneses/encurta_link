@@ -236,7 +236,7 @@ services:
       mailpit:
         condition: service_healthy
     networks:
-      - encurta-link-dev
+      - encurta-link-test
 
   db:
     image: mysql:8.4
@@ -293,7 +293,7 @@ services:
     tmpfs:
       - /var/lib/mysql
     networks:
-      - encurta-link-dev
+      - encurta-link-test
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
       interval: 5s
@@ -302,20 +302,19 @@ services:
       start_period: 30s
 
   redis:
-    image: redis:7-alpine
+    build:
+      context: ./docker/redis
+      dockerfile: Dockerfile
+    image: encurta-link-redis:${APP_IMAGE_TAG:-latest}
     profiles: ["prod", "test"]
     restart: unless-stopped
-    # Carrega a Redis Function `gerar_slug` a cada arranque, a partir do
-    # ficheiro montado. Sem isto, o AOF devolveria a versão da biblioteca que
-    # foi carregada no último arranque, e um volume novo ficaria sem função.
-    command: ["sh", "/etc/redis/start.sh", "--appendonly", "yes"]
+    # O Dockerfile em docker/redis incorpora o start.sh e o encurtador.lua e
+    # define o CMD que carrega a Redis Function `gerar_slug` a cada arranque.
     volumes:
       - redis_data:/data
-      - ./docker/redis/encurtador.lua:/etc/redis/encurtador.lua:ro
-      - ./docker/redis/start.sh:/etc/redis/start.sh:ro
     networks:
       - encurta-link-network
-      - encurta-link-dev
+      - encurta-link-test
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -324,14 +323,14 @@ services:
       start_period: 10s
 
   redis-dev:
-    image: redis:7-alpine
+    build:
+      context: ./docker/redis
+      dockerfile: Dockerfile
+    image: encurta-link-redis:${APP_IMAGE_TAG:-latest}
     profiles: ["dev"]
     restart: unless-stopped
-    command: ["sh", "/etc/redis/start.sh", "--appendonly", "yes"]
     volumes:
       - redis_dev_data:/data
-      - ./docker/redis/encurtador.lua:/etc/redis/encurtador.lua:ro
-      - ./docker/redis/start.sh:/etc/redis/start.sh:ro
     networks:
       - encurta-link-dev
     healthcheck:
@@ -352,9 +351,12 @@ services:
       MP_MAX_MESSAGES: 5000
     networks:
       - encurta-link-dev
+      - encurta-link-test
 
 networks:
   encurta-link-network:
+    driver: bridge
+  encurta-link-test:
     driver: bridge
   encurta-link-dev:
     external: true
