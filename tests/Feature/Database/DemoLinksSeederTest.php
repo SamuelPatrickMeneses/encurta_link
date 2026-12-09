@@ -27,20 +27,20 @@ class DemoLinksSeederTest extends TestCase
 
         $this->assertDatabaseHas('links', [
             'slug' => 'Ab3x',
-            'original_url' => 'https://exemplo.com/campanha-de-lancamento',
+            'original_url' => 'https://laravel.com/docs',
             'user_id' => $admin->id,
         ]);
         $this->assertDatabaseHas('links', [
             'slug' => 'K9mP',
-            'original_url' => 'https://exemplo.com/artigo/guia-de-links',
+            'original_url' => 'https://github.com',
         ]);
         $this->assertDatabaseHas('links', [
             'slug' => 'Q2vN',
-            'original_url' => 'https://exemplo.com/evento/inscricao',
+            'original_url' => 'https://www.php.net',
         ]);
         $this->assertDatabaseHas('links', [
             'slug' => 'Z7tR',
-            'original_url' => 'https://exemplo.com/relatorio-trimestral',
+            'original_url' => 'https://tailwindcss.com',
         ]);
     }
 
