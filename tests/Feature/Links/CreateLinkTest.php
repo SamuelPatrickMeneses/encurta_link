@@ -115,24 +115,6 @@ class CreateLinkTest extends TestCase
             ->assertSee('data-copy', false);
     }
 
-    public function testCriaLinkSemHtmxRedirecionaParaODashboard(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user)
-            ->post(route('links.store'), [
-                'url' => 'https://destino.pt',
-            ])
-            ->assertRedirect(route('dashboard'))
-            ->assertSessionHas('created_link');
-
-        $this->actingAs($user)
-            ->get(route('dashboard'))
-            ->assertOk()
-            ->assertSee('https://destino.pt')
-            ->assertSee('data-copy', false);
-    }
-
     public function testLinkNuncaExpiraPorPadrao(): void
     {
         $user = User::factory()->create();
@@ -145,18 +127,20 @@ class CreateLinkTest extends TestCase
             ->assertRedirect(route('dashboard'))
             ->assertSessionHas('created_link');
 
-        $this->assertDatabaseMissing('links', [
-            'url' => 'https://destino.pt',
-            'expires_at' => null,
-        ]);
+        $entries = Redis::xrange('encurtador:fila', '-', '+');
 
-        $this->assertDatabaseHas('links', [
-            'url' => 'https://destino.pt',
-            'expires_at' => null,
-        ]);
+        $this->assertIsArray($entries);
+        $this->assertCount(1, $entries);
+
+        $fields = reset($entries);
+
+        $this->assertIsArray($fields);
+        $this->assertSame('https://destino.pt', $fields['url'] ?? null);
+        $this->assertSame((string) $user->id, $fields['usuario'] ?? null);
+        $this->assertSame('', $fields['exp'] ?? '');
     }
 
-    public function linkSemExpiracaoEDadosVaziosGanhaExpiracaoPadrao(): void
+    public function testLinkSemExpiracaoEDadosVaziosGanhaExpiracaoPadrao(): void
     {
         $user = User::factory()->create();
 
@@ -167,15 +151,25 @@ class CreateLinkTest extends TestCase
                 'never_expires' => 'false',
             ]);
 
-        $this->assertDatabaseHas('links', [
-            'url' => 'https://destino.pt',
-        ]);
+        $entries = Redis::xrange('encurtador:fila', '-', '+');
 
-        $link = \App\Models\Link::where('url', 'https://destino.pt')->first();
+        $this->assertIsArray($entries);
+        $this->assertCount(1, $entries);
 
-        $this->assertNotNull($link->expires_at);
-        $this->assertTrue($link->expires_at->gte(now()->addDays(29)));
-        $this->assertTrue($link->expires_at->lte(now()->addDays(31)));
+        $fields = reset($entries);
+
+        $this->assertIsArray($fields);
+        $this->assertSame('https://destino.pt', $fields['url'] ?? null);
+        $this->assertSame((string) $user->id, $fields['usuario'] ?? null);
+
+        $exp = $fields['exp'] ?? null;
+        $this->assertIsString($exp);
+        $this->assertNotSame('', $exp);
+
+        $expiresAt = \Carbon\CarbonImmutable::createFromTimestamp((int) $exp);
+
+        $this->assertTrue($expiresAt->gte(now()->addDays(29)));
+        $this->assertTrue($expiresAt->lte(now()->addDays(31)));
     }
 
     public function testErroDeValidacaoHtmxDevolveOFormularioComOsDados(): void
