@@ -24,7 +24,19 @@ final class StoreLinkRequest extends FormRequest
         return [
             'url' => ['required', 'string', 'max:65535', 'url:http,https'],
             'expires_at' => ['nullable', 'date', 'after:now'],
+            'never_expires' => ['boolean'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'never_expires' => filter_var($this->input('never_expires', false), FILTER_VALIDATE_BOOLEAN),
+        ]);
+
+        if ($this->boolean('never_expires')) {
+            $this->merge(['expires_at' => null]);
+        }
     }
 
     protected function failedValidation(Validator $validator): void
