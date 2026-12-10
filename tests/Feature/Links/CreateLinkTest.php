@@ -115,6 +115,69 @@ class CreateLinkTest extends TestCase
             ->assertSee('data-copy', false);
     }
 
+    public function testCriaLinkSemHtmxRedirecionaParaODashboard(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('links.store'), [
+                'url' => 'https://destino.pt',
+            ])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('created_link');
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('https://destino.pt')
+            ->assertSee('data-copy', false);
+    }
+
+    public function testLinkNuncaExpiraPorPadrao(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('links.store'), [
+                'url' => 'https://destino.pt',
+                'never_expires' => 'true',
+            ])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('created_link');
+
+        $this->assertDatabaseMissing('links', [
+            'url' => 'https://destino.pt',
+            'expires_at' => null,
+        ]);
+
+        $this->assertDatabaseHas('links', [
+            'url' => 'https://destino.pt',
+            'expires_at' => null,
+        ]);
+    }
+
+    public function linkSemExpiracaoEDadosVaziosGanhaExpiracaoPadrao(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->withHeader('HX-Request', 'true')
+            ->post(route('links.store'), [
+                'url' => 'https://destino.pt',
+                'never_expires' => 'false',
+            ]);
+
+        $this->assertDatabaseHas('links', [
+            'url' => 'https://destino.pt',
+        ]);
+
+        $link = \App\Models\Link::where('url', 'https://destino.pt')->first();
+
+        $this->assertNotNull($link->expires_at);
+        $this->assertTrue($link->expires_at->gte(now()->addDays(29)));
+        $this->assertTrue($link->expires_at->lte(now()->addDays(31)));
+    }
+
     public function testErroDeValidacaoHtmxDevolveOFormularioComOsDados(): void
     {
         $user = User::factory()->create();
