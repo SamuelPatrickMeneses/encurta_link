@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\LinkStreamSchedule;
+use App\Console\TrafficSchedule;
 use Illuminate\Console\Scheduling\Schedule as ScheduleConfig;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -11,3 +12,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 LinkStreamSchedule::register(app(ScheduleConfig::class));
+TrafficSchedule::register(app(ScheduleConfig::class));

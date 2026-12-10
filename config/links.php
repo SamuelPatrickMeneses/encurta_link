@@ -24,4 +24,19 @@ return [
         'consume_interval_minutes' => (int) env('LINK_STREAM_CONSUME_INTERVAL_MINUTES', 1),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Tráfego
+    |--------------------------------------------------------------------------
+    |
+    | Os acessos aos links ficam acumulados num hash do Redis e são projetados
+    | para a coluna `clicks` do MySQL periodicamente. O intervalo é em minutos
+    | (1–59) pela mesma razão do stream: o `schedule:work` acorda ao minuto.
+    |
+    */
+
+    'traffic' => [
+        'persist_interval_minutes' => (int) env('LINK_TRAFFIC_PERSIST_INTERVAL_MINUTES', 1),
+    ],
+
 ];
