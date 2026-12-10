@@ -15,6 +15,8 @@ use Illuminate\Http\Response;
 
 final class LinkController extends Controller
 {
+    private const DEFAULT_EXPIRATION_DAYS = 30;
+
     public function __construct(private readonly LinkService $links)
     {
     }
@@ -56,10 +58,14 @@ final class LinkController extends Controller
 
     private function expiresAt(StoreLinkRequest $request): ?CarbonImmutable
     {
+        if ($request->boolean('never_expires')) {
+            return null;
+        }
+
         $value = $request->validated('expires_at');
 
         if (! is_string($value) || $value === '') {
-            return null;
+            return CarbonImmutable::now()->addDays(self::DEFAULT_EXPIRATION_DAYS);
         }
 
         return CarbonImmutable::parse($value);

@@ -115,6 +115,63 @@ class CreateLinkTest extends TestCase
             ->assertSee('data-copy', false);
     }
 
+    public function testLinkNuncaExpiraPorPadrao(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('links.store'), [
+                'url' => 'https://destino.pt',
+                'never_expires' => 'true',
+            ])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('created_link');
+
+        $entries = Redis::xrange('encurtador:fila', '-', '+');
+
+        $this->assertIsArray($entries);
+        $this->assertCount(1, $entries);
+
+        $fields = reset($entries);
+
+        $this->assertIsArray($fields);
+        $this->assertSame('https://destino.pt', $fields['url'] ?? null);
+        $this->assertSame((string) $user->id, $fields['usuario'] ?? null);
+        $this->assertSame('', $fields['exp'] ?? '');
+    }
+
+    public function testLinkSemExpiracaoEDadosVaziosGanhaExpiracaoPadrao(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->withHeader('HX-Request', 'true')
+            ->post(route('links.store'), [
+                'url' => 'https://destino.pt',
+                'never_expires' => 'false',
+            ]);
+
+        $entries = Redis::xrange('encurtador:fila', '-', '+');
+
+        $this->assertIsArray($entries);
+        $this->assertCount(1, $entries);
+
+        $fields = reset($entries);
+
+        $this->assertIsArray($fields);
+        $this->assertSame('https://destino.pt', $fields['url'] ?? null);
+        $this->assertSame((string) $user->id, $fields['usuario'] ?? null);
+
+        $exp = $fields['exp'] ?? null;
+        $this->assertIsString($exp);
+        $this->assertNotSame('', $exp);
+
+        $expiresAt = \Carbon\CarbonImmutable::createFromTimestamp((int) $exp);
+
+        $this->assertTrue($expiresAt->gte(now()->addDays(29)));
+        $this->assertTrue($expiresAt->lte(now()->addDays(31)));
+    }
+
     public function testErroDeValidacaoHtmxDevolveOFormularioComOsDados(): void
     {
         $user = User::factory()->create();
