@@ -33,6 +33,8 @@ final class RedirectController extends Controller
             abort(410);
         }
 
+        $this->links->recordAccess($link);
+
         $url = $link instanceof Link ? $link->original_url : $link->url;
 
         return redirect()->away($url, 302);

@@ -11,6 +11,7 @@ use App\Services\LinkService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 final class LinkController extends Controller
@@ -52,6 +53,23 @@ final class LinkController extends Controller
                 'url' => $url,
                 'expires_at' => $expiresAt?->toIso8601String(),
             ]);
+    }
+
+    public function toggleMonitoring(Link $link, Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User || $link->user_id !== $user->id) {
+            abort(403);
+        }
+
+        $request->validate([
+            'enabled' => ['required', 'boolean'],
+        ]);
+
+        $this->links->toggleMonitoring($link, $request->boolean('enabled'));
+
+        return back();
     }
 
     private function expiresAt(StoreLinkRequest $request): ?CarbonImmutable

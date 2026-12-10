@@ -56,6 +56,10 @@ Route::post('/links', [LinkController::class, 'store'])
     ->middleware('auth')
     ->name('links.store');
 
+Route::patch('/links/{link}/monitoring', [LinkController::class, 'toggleMonitoring'])
+    ->middleware('auth')
+    ->name('links.monitoring');
+
 Route::post('/logout', LogoutController::class)
     ->middleware('auth')
     ->name('logout');

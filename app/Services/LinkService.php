@@ -12,6 +12,7 @@ use Carbon\CarbonInterface;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use RuntimeException;
 use Throwable;
@@ -27,6 +28,14 @@ final class LinkService
     private const CACHE_PREFIX = 'link:';
 
     private const CACHE_TTL = 86400;
+
+    /**
+     * Hash que acumula os acessos pendentes de persistência.
+     *
+     * O campo é o slug e o valor o número de acessos desde a última projeção.
+     * O comando `links:persist-clicks` lê o hash e soma ao `clicks` do MySQL.
+     */
+    private const CLICKS_HASH = 'clicks';
 
     public function __construct(
         private readonly LinkStreamReader $streamReader,
@@ -74,6 +83,105 @@ final class LinkService
         }
 
         return $slug;
+    }
+
+    /**
+     * Regista um acesso ao link resolvido, se o monitoramento estiver ligado.
+     *
+     * A contagem fica no hash do Redis e é projetada para o MySQL em
+     * `links:persist-clicks`. O slug é a chave (e não o `id`) porque o DTO
+     * pendente ainda não tem `id`.
+     */
+    public function recordAccess(Link|LinkDTO $resolved): void
+    {
+        $enabled = $resolved instanceof Link
+            ? $resolved->traffic_monitoring_enabled
+            : $resolved->trafficMonitoringEnabled;
+
+        if (! $enabled) {
+            return;
+        }
+
+        $this->run(fn () => Redis::hincrby(self::CLICKS_HASH, $resolved->slug, 1));
+    }
+
+    /**
+     * Liga ou desliga o monitoramento de tráfego de um link.
+     *
+     * Atualiza a linha e invalida a cache para que a próxima leitura traga o
+     * novo estado do flag.
+     */
+    public function toggleMonitoring(Link $link, bool $enabled): void
+    {
+        $link->traffic_monitoring_enabled = $enabled;
+        $link->save();
+
+        $this->forget($link->slug);
+    }
+
+    /**
+     * Drena o hash de cliques para um nome de flush e devolve os pendentes.
+     *
+     * O `RENAME` é atómico: os acessos que chegam durante a projeção vão para
+     * um hash novo e não se perdem. A chave é o slug e o valor a contagem.
+     *
+     * @return array<string, int>
+     */
+    public function flushClicks(): array
+    {
+        $flushHash = self::CLICKS_HASH . ':flush';
+
+        try {
+            $this->run(fn () => Redis::rename(self::CLICKS_HASH, $flushHash));
+        } catch (RuntimeException $e) {
+            if (str_contains($e->getMessage(), 'no such key')) {
+                return [];
+            }
+
+            throw $e;
+        }
+
+        $raw = $this->run(fn () => Redis::hgetall($flushHash));
+
+        $this->run(fn () => Redis::del($flushHash));
+
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $clicks = [];
+
+        foreach ($raw as $slug => $count) {
+            if (! is_string($slug) || (! is_string($count) && ! is_int($count))) {
+                continue;
+            }
+
+            $value = (string) $count;
+
+            if (! ctype_digit($value)) {
+                continue;
+            }
+
+            $clicks[$slug] = (int) $value;
+        }
+
+        return $clicks;
+    }
+
+    /**
+     * Soma as contagens pendentes à coluna `clicks` do MySQL.
+     *
+     * @param  array<string, int>  $clicks
+     */
+    public function applyClicks(array $clicks): void
+    {
+        foreach ($clicks as $slug => $count) {
+            if ($count < 1) {
+                continue;
+            }
+
+            DB::table('links')->where('slug', $slug)->increment('clicks', $count);
+        }
     }
 
     /**
@@ -277,10 +385,13 @@ final class LinkService
 
         $expiresAt = $exp === null ? null : CarbonImmutable::createFromTimestamp($exp);
 
+        $monitoring = $payload['monitoring'] ?? true;
+        $monitoring = is_bool($monitoring) ? $monitoring : true;
+
         $id = $payload['id'] ?? null;
 
         if ($id === null) {
-            return new LinkDTO($slug, $url, $expiresAt);
+            return new LinkDTO($slug, $url, $expiresAt, $monitoring);
         }
 
         if (! is_int($id) || $id < 1) {
@@ -294,6 +405,7 @@ final class LinkService
             'slug' => $slug,
             'original_url' => $url,
             'expires_at' => $expiresAt?->toIso8601String(),
+            'traffic_monitoring_enabled' => $monitoring,
         ]);
     }
 
@@ -311,6 +423,7 @@ final class LinkService
             'url' => $link->original_url,
             'exp' => $expiresAt?->getTimestamp(),
             'id' => $link->id,
+            'monitoring' => $link->traffic_monitoring_enabled,
         ];
 
         // NX para não sobrepor um tombstone escrito por uma exclusão

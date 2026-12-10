@@ -24,6 +24,7 @@ final readonly class LinkDTO
         public string $slug,
         public string $url,
         public ?CarbonImmutable $expiresAt,
+        public bool $trafficMonitoringEnabled = true,
     ) {
     }
 

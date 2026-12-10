@@ -17,11 +17,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $original_url
  * @property int|null $user_id
  * @property CarbonImmutable|null $expires_at
+ * @property bool $traffic_monitoring_enabled
+ * @property int $clicks
  * @property CarbonImmutable|null $deleted_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['slug', 'original_url', 'user_id', 'expires_at'])]
+#[Fillable(['slug', 'original_url', 'user_id', 'expires_at', 'traffic_monitoring_enabled'])]
 class Link extends Model
 {
     use SoftDeletes;
@@ -56,6 +58,8 @@ class Link extends Model
     {
         return [
             'expires_at' => 'datetime',
+            'traffic_monitoring_enabled' => 'boolean',
+            'clicks' => 'integer',
         ];
     }
 }
